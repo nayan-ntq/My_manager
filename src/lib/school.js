@@ -537,3 +537,32 @@ export async function fetchParentSummaryData(studentId) {
     classes: cls.data || [], attendance: att.data || [], performance: perf.data || [], correction: corr.data || [],
   };
 }
+
+
+/* ---------- question bank ---------- */
+
+export async function fetchQuestions(gradeId, subjectId) {
+  const out = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase.from("questions").select("*")
+      .eq("grade_id", gradeId).eq("subject_id", subjectId).order("seq").range(from, from + 999);
+    if (error) throw error;
+    out.push(...(data || []));
+    if (!data || data.length < 1000) break;
+  }
+  return out;
+}
+export async function importQuestions(gradeId, subjectId, rows) {
+  const { data, error } = await supabase.rpc("import_questions", { p_grade_id: gradeId, p_subject_id: subjectId, p_rows: rows });
+  if (error) throw new Error(error.message);
+  return data;
+}
+export async function setQuestionStatus(ids, status) {
+  const { data, error } = await supabase.rpc("set_question_status", { p_ids: ids, p_status: status });
+  if (error) throw new Error(error.message);
+  return data;
+}
+export async function deleteQuestion(id) {
+  const { error } = await supabase.from("questions").delete().eq("id", id);
+  if (error) throw error;
+}
