@@ -1,5 +1,7 @@
 import React, { useEffect, useState, useCallback, useRef } from "react";
-import { Upload, Download, X, Check, ChevronDown, ChevronRight } from "lucide-react";
+import { Upload, Download, X, Check, ChevronDown, ChevronRight, Plus, Pencil } from "lucide-react";
+import QuestionImage from "./QuestionImage";
+import QuestionEditSheet from "./QuestionEditSheet";
 import MathText from "./MathText";
 import ConfirmDelete from "./ConfirmDelete";
 import { toast } from "./Toast";
@@ -60,7 +62,7 @@ function UploadSheet({ parsed, existingKeys, busy, onConfirm, onClose, willBePen
   );
 }
 
-function QuestionCard({ x, canManage, isAdmin, onStatus, onDelete }) {
+function QuestionCard({ x, canManage, canEdit, isAdmin, onStatus, onDelete, onEdit }) {
   const [open, setOpen] = useState(false);
   const st = STATUS_STYLE[x.status];
   const opts = x.options || [];
@@ -73,6 +75,7 @@ function QuestionCard({ x, canManage, isAdmin, onStatus, onDelete }) {
           <span className="badge-mini">{x.marks} mark{Number(x.marks) === 1 ? "" : "s"}</span>
           <span className="badge-mini" style={{ color: DIFF_COLOR[x.difficulty], background: `${DIFF_COLOR[x.difficulty]}15` }}>{DIFFS[x.difficulty]}</span>
           {canManage && <span className="badge-mini" style={{ color: st.c, background: `${st.c}15` }}>{st.l}</span>}
+          {canEdit && <button type="button" className="chip-btn" style={{ padding: "3px 9px" }} onClick={() => onEdit(x)}><Pencil size={11} /> Edit</button>}
         </div>
       </div>
       {(x.chapter || x.chapter_number || x.concept) && (
@@ -81,6 +84,7 @@ function QuestionCard({ x, canManage, isAdmin, onStatus, onDelete }) {
         </div>
       )}
       <div style={{ fontSize: 14, lineHeight: 1.55 }}><MathText text={x.question} /></div>
+      {x.q_image && <QuestionImage path={x.q_image} />}
       {opts.length > 0 && (
         <div style={{ marginTop: 6 }}>
           {opts.map((o, i) => (
@@ -98,6 +102,7 @@ function QuestionCard({ x, canManage, isAdmin, onStatus, onDelete }) {
         <div style={{ background: "#FAF8F5", border: "1px solid #ECE6DE", borderRadius: 10, padding: 10, marginTop: 4, fontSize: 13.5 }}>
           <div><b>Answer:</b> {x.q_type === "mcq" && x.answer ? <>{x.answer.toUpperCase()}{opts["abcd".indexOf(x.answer)] ? <> - <MathText text={opts["abcd".indexOf(x.answer)]} /></> : null}</> : <MathText text={x.answer || "-"} />}</div>
           {x.solution && <div style={{ marginTop: 6 }}><b>Solution:</b> <MathText text={x.solution} /></div>}
+          {x.s_image && <QuestionImage path={x.s_image} />}
           {x.source && <div className="card-sub" style={{ marginTop: 6 }}>Source: {x.source}</div>}
         </div>
       )}
@@ -123,6 +128,7 @@ export default function QuestionBankPanel({ userId, schoolId, role, gradeId, cla
   const [f, setF] = useState({ q: "", chapter: "", type: "", diff: "", marks: "", status: "", tag: "" });
   const [shown, setShown] = useState(30);
   const [parsed, setParsed] = useState(null);
+  const [editing, setEditing] = useState(null); // a question, or "new"
   const [busy, setBusy] = useState(false);
   const fileRef = useRef(null);
 
@@ -239,6 +245,7 @@ export default function QuestionBankPanel({ userId, schoolId, role, gradeId, cla
         {canUpload && (
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
             <button type="button" className="btn btn-primary" style={{ padding: "9px 14px" }} onClick={() => fileRef.current?.click()}><Upload size={14} /> Upload CSV</button>
+            <button type="button" className="btn btn-ghost" style={{ padding: "9px 14px" }} onClick={() => setEditing("new")}><Plus size={14} /> Add question</button>
             <button type="button" className="btn btn-ghost" style={{ padding: "9px 14px" }} onClick={downloadTemplate}><Download size={14} /> Template</button>
             <input ref={fileRef} type="file" accept=".csv,text/csv" style={{ display: "none" }} onChange={onFile} />
           </div>
@@ -272,11 +279,15 @@ export default function QuestionBankPanel({ userId, schoolId, role, gradeId, cla
         <div className="card"><div className="card-sub">{all.length === 0 ? (canUpload ? "No questions yet. Download the template, fill it in and upload it." : "No approved questions yet.") : "Nothing matches these filters."}</div></div>
       ) : (
         <>
-          {filtered.slice(0, shown).map((x) => <QuestionCard key={x.id} x={x} canManage={canManage} isAdmin={isAdmin} onStatus={setStatus} onDelete={remove} />)}
+          {filtered.slice(0, shown).map((x) => <QuestionCard key={x.id} x={x} canManage={canManage} canEdit={canUpload} isAdmin={isAdmin} onStatus={setStatus} onDelete={remove} onEdit={setEditing} />)}
           {filtered.length > shown && <button type="button" className="btn btn-ghost" style={{ width: "100%" }} onClick={() => setShown(shown + 30)}>Show more ({filtered.length - shown} left)</button>}
         </>
       )}
 
+      {editing && (
+        <QuestionEditSheet question={editing === "new" ? null : editing} grade={pair.grade} subject={pair.subject} schoolId={schoolId}
+          onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); await load(); }} />
+      )}
       {parsed && (
         <UploadSheet parsed={parsed} existingKeys={existingKeys} busy={busy} willBePending={!canManage}
           onConfirm={confirmImport} onClose={() => !busy && setParsed(null)} />
