@@ -1,0 +1,160 @@
+import React, { useEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
+import MathText from "./MathText";
+import ImageEditSheet from "./ImageEditSheet";
+import { toast } from "./Toast";
+import { QTYPES, DIFFS } from "../lib/qbank";
+import * as school from "../lib/school";
+
+function ImageField({ label, img, setImg }) {
+  const fileRef = useRef(null);
+  const [editor, setEditor] = useState(null);
+  useEffect(() => {
+    if (img.path && !img.url && !img.removed) school.questionImageUrl(img.path).then((u) => u && setImg((p) => ({ ...p, url: u })));
+  }, [img.path]);
+  const shown = !img.removed && img.url;
+  return (
+    <div>
+      <div className="field-label">{label}</div>
+      {shown && <img src={img.url} alt="" style={{ maxWidth: "100%", maxHeight: 200, borderRadius: 8, border: "1px solid #ECE6DE", marginBottom: 6 }} />}
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+        <button type="button" className="chip-btn" onClick={() => fileRef.current?.click()}>{shown ? "Replace photo" : "Add photo"}</button>
+        {shown && <button type="button" className="chip-btn" onClick={() => setEditor(img.blob || img.url)}>Edit image</button>}
+        {shown && <button type="button" className="chip-btn" onClick={() => setImg({ path: img.path, blob: null, url: null, removed: true })}>Remove</button>}
+      </div>
+      <input ref={fileRef} type="file" accept="image/*" style={{ display: "none" }}
+        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) setEditor(f); }} />
+      {editor && (
+        <ImageEditSheet source={editor} onClose={() => setEditor(null)}
+          onDone={(blob) => { setImg({ path: img.path, blob, url: URL.createObjectURL(blob), removed: false }); setEditor(null); }} />
+      )}
+    </div>
+  );
+}
+
+export default function QuestionEditSheet({ question, grade, subject, schoolId, onClose, onSaved }) {
+  const x = question;
+  const [form, setForm] = useState({
+    chapter_number: x?.chapter_number || "", chapter: x?.chapter || "", concept: x?.concept || "",
+    type: x?.q_type || "short", marks: x?.marks ?? 1, difficulty: x?.difficulty || "medium",
+    question: x?.question || "", options: [0, 1, 2, 3].map((i) => (x?.options || [])[i] || ""),
+    answer: x?.answer || "", solution: x?.solution || "", source: x?.source || "", tags: (x?.tags || []).join("; "),
+  });
+  const [qImg, setQImg] = useState({ path: x?.q_image || null, blob: null, url: null, removed: false });
+  const [sImg, setSImg] = useState({ path: x?.s_image || null, blob: null, url: null, removed: false });
+  const [busy, setBusy] = useState(false);
+  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+
+  const save = async () => {
+    const q = form.question.trim();
+    if (!q) return toast("Enter the question", "error");
+    let options = [];
+    let answer = form.answer.trim();
+    if (form.type === "mcq") {
+      options = form.options.map((o) => o.trim());
+      while (options.length && !options[options.length - 1]) options.pop();
+      if (options.length < 2 || options.some((o) => !o)) return toast("An MCQ needs at least two options, filled in order", "error");
+      if (!"abcd".slice(0, options.length).includes(answer.toLowerCase()) || !answer) return toast("Choose the correct option", "error");
+      answer = answer.toLowerCase();
+    } else if (form.type === "truefalse" && !["True", "False"].includes(answer)) return toast("Choose True or False", "error");
+    if (!(Number(form.marks) > 0)) return toast("Marks must be above 0", "error");
+
+    setBusy(true);
+    const id = x?.id || crypto.randomUUID();
+    const uploaded = [], drop = [];
+    try {
+      const commit = async (img, kind, old) => {
+        if (img.blob) { const p = await school.uploadQuestionImage(schoolId, id, kind, img.blob); uploaded.push(p); if (old) drop.push(old); return p; }
+        if (img.removed) { if (old) drop.push(old); return null; }
+        return old || null;
+      };
+      const qPath = await commit(qImg, "q", x?.q_image);
+      const sPath = await commit(sImg, "s", x?.s_image);
+      await school.saveQuestion(x ? x.id : id, grade.id, subject.id, {
+        chapter_number: form.chapter_number, chapter: form.chapter, concept: form.concept, type: form.type,
+        marks: Number(form.marks), difficulty: form.difficulty, question: q, options, answer,
+        solution: form.solution, source: form.source,
+        tags: form.tags.split(/[;,]/).map((t) => t.trim()).filter(Boolean), q_image: qPath, s_image: sPath,
+      });
+      school.removeQuestionImages(drop).catch(() => {});
+      toast(x ? "Question updated" : "Question added");
+      onSaved();
+    } catch (err) {
+      school.removeQuestionImages(uploaded).catch(() => {});
+      toast(err.message || "Couldn't save", "error");
+    } finally { setBusy(false); }
+  };
+
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-head">
+          <h2 className="sheet-title">{x ? `Edit ${x.code}` : "Add a question"}</h2>
+          <button type="button" className="btn btn-icon" onClick={onClose}><X size={16} /></button>
+        </div>
+        <div className="card-sub" style={{ marginBottom: 6 }}>Grade {grade.name} - {subject.name}. Formulas go between dollar signs, like $\frac{"{3}{4}"}$.</div>
+        <div className="row-2">
+          <div><div className="field-label">Chapter no.</div><input className="input" value={form.chapter_number} onChange={(e) => set("chapter_number", e.target.value)} /></div>
+          <div><div className="field-label">Chapter name</div><input className="input" value={form.chapter} onChange={(e) => set("chapter", e.target.value)} /></div>
+        </div>
+        <div className="field-label">Concept</div>
+        <input className="input" value={form.concept} onChange={(e) => set("concept", e.target.value)} />
+        <div className="row-2">
+          <div>
+            <div className="field-label">Type</div>
+            <select className="input" value={form.type} onChange={(e) => set("type", e.target.value)}>
+              {Object.entries(QTYPES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+          </div>
+          <div><div className="field-label">Marks</div><input type="number" min="0" step="0.5" className="input" value={form.marks} onChange={(e) => set("marks", e.target.value)} /></div>
+        </div>
+        <div className="field-label">Difficulty</div>
+        <select className="input" value={form.difficulty} onChange={(e) => set("difficulty", e.target.value)}>
+          {Object.entries(DIFFS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+
+        <div className="field-label">Question</div>
+        <textarea className="input textarea" style={{ minHeight: 90 }} value={form.question} onChange={(e) => set("question", e.target.value)} />
+        {form.question.includes("$") && <div style={{ background: "#FAF8F5", borderRadius: 8, padding: 8, marginTop: 6, fontSize: 13.5 }}><MathText text={form.question} /></div>}
+        <ImageField label="Question image (optional)" img={qImg} setImg={setQImg} />
+
+        {form.type === "mcq" && (
+          <>
+            <div className="field-label">Options</div>
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} style={{ display: "flex", gap: 6, alignItems: "center", marginBottom: 6 }}>
+                <b style={{ width: 16 }}>{"ABCD"[i]}</b>
+                <input className="input" value={form.options[i]} onChange={(e) => set("options", form.options.map((o, j) => (j === i ? e.target.value : o)))} />
+              </div>
+            ))}
+          </>
+        )}
+        <div className="field-label">Answer</div>
+        {form.type === "mcq" ? (
+          <select className="input" value={form.answer} onChange={(e) => set("answer", e.target.value)}>
+            <option value="">Choose...</option>
+            {[0, 1, 2, 3].map((i) => <option key={i} value={"abcd"[i]}>{"ABCD"[i]}</option>)}
+          </select>
+        ) : form.type === "truefalse" ? (
+          <select className="input" value={form.answer} onChange={(e) => set("answer", e.target.value)}>
+            <option value="">Choose...</option><option value="True">True</option><option value="False">False</option>
+          </select>
+        ) : <input className="input" value={form.answer} onChange={(e) => set("answer", e.target.value)} />}
+
+        <div className="field-label">Solution (teachers only)</div>
+        <textarea className="input textarea" style={{ minHeight: 80 }} value={form.solution} onChange={(e) => set("solution", e.target.value)} />
+        {form.solution.includes("$") && <div style={{ background: "#FAF8F5", borderRadius: 8, padding: 8, marginTop: 6, fontSize: 13.5 }}><MathText text={form.solution} /></div>}
+        <ImageField label="Solution image (optional)" img={sImg} setImg={setSImg} />
+
+        <div className="row-2">
+          <div><div className="field-label">Source</div><input className="input" placeholder="e.g. Ex 8.1 Q3" value={form.source} onChange={(e) => set("source", e.target.value)} /></div>
+          <div><div className="field-label">Tags</div><input className="input" placeholder="a; b" value={form.tags} onChange={(e) => set("tags", e.target.value)} /></div>
+        </div>
+        <div className="sheet-actions">
+          <button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn btn-primary" disabled={busy} onClick={save}>{busy ? "Saving..." : "Save"}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
