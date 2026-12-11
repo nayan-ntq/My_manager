@@ -9,9 +9,9 @@ export default defineConfig({
       registerType: "autoUpdate",
       includeAssets: ["icon-192.png", "icon-512.png", "icon-512-maskable.png", "apple-touch-icon.png", "favicon.ico", "favicon-32.png"],
       manifest: {
-        name: "My Manager — Personal + Teaching Coach",
+        name: "My Manager — Teaching assistant",
         short_name: "My Manager",
-        description: "Personal tasks, health, and growth alongside classes, planners, attendance, and gradebooks — all adaptive.",
+             description: "Lesson planner, attendance, correction, exams and question bank for teachers and schools.",
         theme_color: "#33302B",
         background_color: "#FAF8F5",
         display: "standalone",
