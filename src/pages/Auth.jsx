@@ -39,7 +39,7 @@ export default function Auth() {
         <div className="top-left" style={{ marginBottom: 22, justifyContent: "center" }}>
           <div>
             <div className="brand-title">My Manager</div>
-            <div className="brand-sub" style={{ textAlign: "center" }}>{mode === "reset" ? "Reset your password" : "Personal + teaching coach"}</div>
+            <div className="brand-sub" style={{ textAlign: "center" }}>{mode === "reset" ? "Reset your password" : "Teaching assistant"}</div>
           </div>
         </div>
         <form onSubmit={submit}>
