@@ -562,6 +562,34 @@ export async function setQuestionStatus(ids, status) {
   if (error) throw new Error(error.message);
   return data;
 }
+
+
+/* ---------- concept map ---------- */
+
+export async function fetchConceptMap(gradeId, subjectId) {
+  const page = async (table) => {
+    const out = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await supabase.from(table).select("*").eq("grade_id", gradeId).eq("subject_id", subjectId).order("created_at").range(from, from + 999);
+      if (error) throw error;
+      out.push(...(data || []));
+      if (!data || data.length < 1000) break;
+    }
+    return out;
+  };
+  const [concepts, links] = await Promise.all([page("concepts"), page("concept_links")]);
+  return { concepts, links };
+}
+export async function seedConceptMap(gradeId, subjectId) {
+  const { data, error } = await supabase.rpc("seed_concept_map", { p_grade_id: gradeId, p_subject_id: subjectId });
+  if (error) throw new Error(error.message);
+  return data;
+}
+export async function setQuestionConcept(gradeId, subjectId, ids, conceptId) {
+  const { data, error } = await supabase.rpc("set_question_concept", { p_grade_id: gradeId, p_subject_id: subjectId, p_ids: ids, p_concept_id: conceptId || null });
+  if (error) throw new Error(error.message);
+  return data;
+}
 export async function deleteQuestion(id) {
   const { error } = await supabase.from("questions").delete().eq("id", id);
   if (error) throw error;
