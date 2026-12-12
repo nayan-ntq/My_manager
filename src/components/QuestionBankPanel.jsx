@@ -2,6 +2,8 @@ import React, { useEffect, useState, useCallback, useRef } from "react";
 import { Upload, Download, X, Check, ChevronDown, ChevronRight, Plus, Pencil } from "lucide-react";
 import QuestionImage from "./QuestionImage";
 import QuestionEditSheet from "./QuestionEditSheet";
+import ConceptMapView from "./ConceptMapView";
+import { Segmented } from "./Shared";
 import MathText from "./MathText";
 import ConfirmDelete from "./ConfirmDelete";
 import { toast } from "./Toast";
@@ -129,6 +131,7 @@ export default function QuestionBankPanel({ userId, schoolId, role, gradeId, cla
   const [shown, setShown] = useState(30);
   const [parsed, setParsed] = useState(null);
   const [editing, setEditing] = useState(null); // a question, or "new"
+  const [view, setView] = useState("list"); // list | map
   const [busy, setBusy] = useState(false);
   const fileRef = useRef(null);
 
@@ -211,6 +214,22 @@ export default function QuestionBankPanel({ userId, schoolId, role, gradeId, cla
   if (!pair) return <div className="card"><div className="card-sub">No question banks to show yet. You see the banks of the subjects you teach, or lead as planning incharge.</div></div>;
 
   const all = questions || [];
+  if (view === "map") {
+    return (
+      <div>
+        <div className="card">
+          <div className="field-label" style={{ marginTop: 0 }}>Question bank</div>
+          <select className="input" value={pair.key} onChange={(e) => setPairKey(e.target.value)}>
+            {pairs.map((p) => <option key={p.key} value={p.key}>{gradeLabel(p.grade.name)} - {p.subject.name}</option>)}
+          </select>
+          <div style={{ marginTop: 10 }}>
+            <Segmented options={[{ value: "list", label: "Questions" }, { value: "map", label: "Skill map" }]} value={view} onChange={setView} />
+          </div>
+        </div>
+        <ConceptMapView key={pair.key} grade={pair.grade} subject={pair.subject} questions={all} canSeed={canUpload} canAttach={canUpload} onChanged={load} />
+      </div>
+    );
+  }
   const chapters = [...new Set(all.map((x) => (x.chapter_number || x.chapter) ? `${x.chapter_number || ""}|${x.chapter || ""}` : "").filter(Boolean))].sort((a, b) => byName(a, b));
   const markValues = [...new Set(all.map((x) => Number(x.marks)))].sort((a, b) => a - b);
   const tagValues = [...new Set(all.flatMap((x) => x.tags || []))].sort();
@@ -251,6 +270,9 @@ export default function QuestionBankPanel({ userId, schoolId, role, gradeId, cla
           </div>
         )}
         {canUpload && !canManage && <div className="card-sub" style={{ marginTop: 6 }}>As planning incharge, your uploads wait for the coordinator's approval.</div>}
+        <div style={{ marginTop: 10 }}>
+          <Segmented options={[{ value: "list", label: "Questions" }, { value: "map", label: "Skill map" }]} value={view} onChange={setView} />
+        </div>
       </div>
 
       <div className="card">
