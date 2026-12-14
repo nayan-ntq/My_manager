@@ -188,9 +188,7 @@ export default function QuestionEditSheet({ question, grade, subject, schoolId, 
         )}
         <div className="field-label">Concept / skill</div>
         <input className="input" list="qe-skills" placeholder="Pick a suggestion or type a new one" value={form.concept} onChange={(e) => set("concept", e.target.value)} />
-        <datalist id="qe-skills">{skillNames.map((n) => <option key={n} value={n} />)}</datalist></div>
-        </div>
-        {err && <div className="auth-error">{err}</div>}
+                <datalist id="qe-skills">{skillNames.map((n) => <option key={n} value={n} />)}</datalist>
         {err && <div className="auth-error">{err}</div>}
         <div className="sheet-actions">
           <button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button>
