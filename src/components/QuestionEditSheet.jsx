@@ -5,6 +5,7 @@ import ImageEditSheet from "./ImageEditSheet";
 import { toast } from "./Toast";
 import { QTYPES, DIFFS } from "../lib/qbank";
 import * as school from "../lib/school";
+import * as db from "../lib/db";
 
 function ImageField({ label, img, setImg }) {
   const fileRef = useRef(null);
@@ -44,6 +45,31 @@ export default function QuestionEditSheet({ question, grade, subject, schoolId, 
   const [sImg, setSImg] = useState({ path: x?.s_image || null, blob: null, url: null, removed: false });
   const [busy, setBusy] = useState(false);
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const [err, setErr] = useState(null);
+  const [syl, setSyl] = useState([]);
+  const [skills, setSkills] = useState([]);
+  const [manualChap, setManualChap] = useState(false);
+  useEffect(() => {
+    db.fetchSyllabus(schoolId, grade.name, subject.name).then((r) => setSyl(r.filter((c) => c.kind === "syllabus"))).catch(() => setSyl([]));
+    school.fetchConceptMap(grade.id, subject.id).then(({ concepts, links }) => {
+      const byId = Object.fromEntries(concepts.map((c) => [c.id, c]));
+      setSkills(concepts.filter((c) => c.kind === "skill").map((c) => {
+        const l = links.find((k) => k.child_id === c.id && k.link_type === "contains");
+        return { name: c.name, chapter_number: l ? byId[l.parent_id]?.chapter_number || "" : "" };
+      }));
+    }).catch(() => setSkills([]));
+  }, [grade.id, subject.id]);
+  const chapKey = `${form.chapter_number}|${form.chapter}`;
+  const inSyl = syl.some((c) => `${c.chapter_number || ""}|${c.chapter_name}` === chapKey);
+  const showManual = manualChap || syl.length === 0 || (chapKey !== "|" && !inSyl);
+  const sameCh = form.chapter_number ? skills.filter((s) => s.chapter_number === form.chapter_number) : [];
+  const skillNames = [...new Set((sameCh.length ? sameCh : skills).map((s) => s.name))].sort();
+  const pickChapter = (v) => {
+    if (v === "__other") { setManualChap(true); return; }
+    setManualChap(false);
+    const c = syl.find((s) => `${s.chapter_number || ""}|${s.chapter_name}` === v);
+    setForm((f) => ({ ...f, chapter_number: c?.chapter_number || "", chapter: c?.chapter_name || "" }));
+  };
 
   const save = async () => {
     const q = form.question.trim();
@@ -60,6 +86,7 @@ export default function QuestionEditSheet({ question, grade, subject, schoolId, 
     if (!(Number(form.marks) > 0)) return toast("Marks must be above 0", "error");
 
     setBusy(true);
+    setErr(null);
     const id = x?.id || crypto.randomUUID();
     const uploaded = [], drop = [];
     try {
@@ -81,7 +108,7 @@ export default function QuestionEditSheet({ question, grade, subject, schoolId, 
       onSaved();
     } catch (err) {
       school.removeQuestionImages(uploaded).catch(() => {});
-      toast(err.message || "Couldn't save", "error");
+      setErr(err.message || "Couldn't save"); toast(err.message || "Couldn't save", "error");
     } finally { setBusy(false); }
   };
 
@@ -146,10 +173,25 @@ export default function QuestionEditSheet({ question, grade, subject, schoolId, 
         {form.solution.includes("$") && <div style={{ background: "#FAF8F5", borderRadius: 8, padding: 8, marginTop: 6, fontSize: 13.5 }}><MathText text={form.solution} /></div>}
         <ImageField label="Solution image (optional)" img={sImg} setImg={setSImg} />
 
-        <div className="row-2">
-          <div><div className="field-label">Source</div><input className="input" placeholder="e.g. Ex 8.1 Q3" value={form.source} onChange={(e) => set("source", e.target.value)} /></div>
-          <div><div className="field-label">Tags</div><input className="input" placeholder="a; b" value={form.tags} onChange={(e) => set("tags", e.target.value)} /></div>
+                <div className="field-label">Chapter (from the Syllabus)</div>
+        <select className="input" value={inSyl ? chapKey : showManual && (manualChap || chapKey !== "|") ? "__other" : ""} onChange={(e) => pickChapter(e.target.value)}>
+          <option value="">Choose a chapter...</option>
+          {syl.map((c) => { const k = `${c.chapter_number || ""}|${c.chapter_name}`; return <option key={c.id} value={k}>{c.chapter_number ? `Ch ${c.chapter_number}: ` : ""}{c.chapter_name}</option>; })}
+          <option value="__other">Other (type it)</option>
+        </select>
+        {syl.length === 0 && <div className="card-sub">No chapters in the Syllabus for this grade and subject yet, so type the chapter below.</div>}
+        {showManual && (
+          <div className="row-2" style={{ marginTop: 8 }}>
+            <div><div className="field-label" style={{ marginTop: 0 }}>Chapter no.</div><input className="input" value={form.chapter_number} onChange={(e) => set("chapter_number", e.target.value)} /></div>
+            <div><div className="field-label" style={{ marginTop: 0 }}>Chapter name</div><input className="input" value={form.chapter} onChange={(e) => set("chapter", e.target.value)} /></div>
+          </div>
+        )}
+        <div className="field-label">Concept / skill</div>
+        <input className="input" list="qe-skills" placeholder="Pick a suggestion or type a new one" value={form.concept} onChange={(e) => set("concept", e.target.value)} />
+        <datalist id="qe-skills">{skillNames.map((n) => <option key={n} value={n} />)}</datalist></div>
         </div>
+        {err && <div className="auth-error">{err}</div>}
+        {err && <div className="auth-error">{err}</div>}
         <div className="sheet-actions">
           <button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button>
           <button type="button" className="btn btn-primary" disabled={busy} onClick={save}>{busy ? "Saving..." : "Save"}</button>
