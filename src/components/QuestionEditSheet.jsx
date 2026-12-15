@@ -115,19 +115,19 @@ export default function QuestionEditSheet({ question, grade, subject, schoolId, 
   const save = async () => {
     setErr(null);
     const q = form.question.trim();
-    if (!q) return toast("Enter the question", "error");
+    if (!q) return fail("Enter the question", "error");
     let options = [];
     let answer = form.answer.trim();
     if (form.type === "mcq") {
       options = form.options.map((o) => o.trim());
       while (options.length && !options[options.length - 1]) options.pop();
-      if (options.length < 2 || options.some((o) => !o)) return toast("An MCQ needs at least two options, filled in order", "error");
-      if (!"abcd".slice(0, options.length).includes(answer.toLowerCase()) || !answer) return toast("Choose the correct option", "error");
+      if (options.length < 2 || options.some((o) => !o)) return fail("An MCQ needs at least two options, filled in order", "error");
+      if (!"abcd".slice(0, options.length).includes(answer.toLowerCase()) || !answer) return fail("Choose the correct option", "error");
       answer = answer.toLowerCase();
     } else if (form.type === "truefalse" && !["True", "False"].includes(answer)) {
-      return toast("Choose True or False", "error");
+      return fail("Choose True or False", "error");
     }
-    if (!(Number(form.marks) > 0)) return toast("Marks must be above 0", "error");
+    if (!(Number(form.marks) > 0)) return fail("Marks must be above 0", "error");
 
     setBusy(true);
     setErr(null);
