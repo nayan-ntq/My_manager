@@ -564,6 +564,26 @@ export async function setQuestionStatus(ids, status) {
 }
 
 
+export async function saveQuestion(id, gradeId, subjectId, data) {
+  const { data: out, error } = await supabase.rpc("save_question", { p_id: id, p_grade_id: gradeId, p_subject_id: subjectId, p_data: data });
+  if (error) throw new Error(error.message);
+  return out;
+}
+export async function uploadQuestionImage(schoolId, questionId, kind, blob) {
+  const path = `${schoolId}/${questionId}/${kind}-${Date.now()}.jpg`;
+  const { error } = await supabase.storage.from("question-images").upload(path, blob, { contentType: "image/jpeg", upsert: true });
+  if (error) throw new Error(error.message);
+  return path;
+}
+export async function questionImageUrl(path) {
+  const { data, error } = await supabase.storage.from("question-images").createSignedUrl(path, 3600);
+  return error ? null : data.signedUrl;
+}
+export async function removeQuestionImages(paths) {
+  const list = (paths || []).filter(Boolean);
+  if (list.length) await supabase.storage.from("question-images").remove(list);
+}
+
 /* ---------- concept map ---------- */
 
 export async function fetchConceptMap(gradeId, subjectId) {
