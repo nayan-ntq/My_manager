@@ -1,14 +1,21 @@
-export const QTYPES = { mcq: "MCQ", short: "Short answer", long: "Long answer", case: "Case-based", fill: "Fill in the blank", truefalse: "True / False" };
+export const QTYPES = { mcq: "MCQ", short: "Short answer", vshort: "Very short answer", long: "Long answer", case: "Case-based", assertion: "Assertion-Reason", match: "Match the following", numerical: "Numerical", hots: "HOTS", fill: "Fill in the blank", truefalse: "True / False", other: "Other" };
 export const DIFFS = { easy: "Easy", medium: "Medium", hard: "Hard" };
 
 /** Same rule as the database: lower case, spaces collapsed. Used to spot duplicates. */
 export const normKey = (s) => String(s || "").replace(/\s+/g, " ").trim().toLowerCase();
 
 const TYPE_ALIASES = {
-  mcq: "mcq", "multiple choice": "mcq", short: "short", "short answer": "short", sa: "short",
-  long: "long", "long answer": "long", la: "long", case: "case", "case based": "case", "case-based": "case",
-  fill: "fill", "fill in the blank": "fill", "fill in the blanks": "fill",
-  truefalse: "truefalse", "true/false": "truefalse", "true false": "truefalse", tf: "truefalse",
+  mcq: "mcq", multiplechoice: "mcq", multiplechoicequestion: "mcq",
+  short: "short", shortanswer: "short", sa: "short",
+  vsa: "vshort", veryshort: "vshort", veryshortanswer: "vshort",
+  long: "long", longanswer: "long", la: "long",
+  case: "case", casebased: "case", casestudy: "case", sourcebased: "case", passage: "case",
+  assertion: "assertion", assertionreason: "assertion", assertionandreason: "assertion", ar: "assertion",
+  match: "match", matchthefollowing: "match", matching: "match",
+  numerical: "numerical", numeric: "numerical",
+  hots: "hots", higherordersthinking: "hots", highorderthinking: "hots",
+  fill: "fill", fillintheblank: "fill", fillintheblanks: "fill",
+  truefalse: "truefalse", tf: "truefalse",
 };
 const DIFF_ALIASES = { easy: "easy", e: "easy", medium: "medium", m: "medium", med: "medium", hard: "hard", h: "hard", difficult: "hard" };
 const HEADER_ALIASES = {
@@ -59,8 +66,10 @@ export function parseQuestions(text) {
     const question = get("question");
     if (!question) { errors.push({ line, msg: "Empty question" }); return; }
 
-    const type = TYPE_ALIASES[get("type").toLowerCase().replace(/_/g, " ")] || (get("type") ? null : "short");
-    if (!type) { errors.push({ line, msg: `Unknown type "${get("type")}"` }); return; }
+    const rawType = get("type");
+    const typeKey = rawType.toLowerCase().replace(/[^a-z]/g, "");
+    const type = !rawType ? "short" : TYPE_ALIASES[typeKey] || "other";
+    const otherLabel = type === "other" && rawType ? rawType.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") : "";
     const difficulty = get("difficulty") ? DIFF_ALIASES[get("difficulty").toLowerCase()] : "medium";
     if (!difficulty) { errors.push({ line, msg: `Unknown difficulty "${get("difficulty")}"` }); return; }
     const marks = get("marks") === "" ? 1 : Number(get("marks"));
@@ -68,7 +77,8 @@ export function parseQuestions(text) {
 
     let options = [];
     let answer = get("answer");
-    if (type === "mcq") {
+    const hasOpts = ["option_a", "option_b"].some((k) => get(k));
+    if (type === "mcq" || (type === "assertion" && hasOpts)) {
       options = ["option_a", "option_b", "option_c", "option_d"].map(get);
       while (options.length && !options[options.length - 1]) options.pop();
       if (options.length < 2 || options.some((o) => !o)) { errors.push({ line, msg: "An MCQ needs at least two options, filled in order (option_a, option_b ...)" }); return; }
@@ -88,7 +98,7 @@ export function parseQuestions(text) {
     rows.push({
       line, chapter_number: get("chapter_number"), chapter: get("chapter"), concept: get("concept"),
       type, marks, difficulty, question, options, answer, solution: get("solution"), source: get("source"),
-      tags: get("tags").split(/[;|]/).map((t) => t.trim()).filter(Boolean),
+      tags: [...get("tags").split(/[;|]/).map((t) => t.trim()).filter(Boolean), ...(otherLabel ? [`type-${otherLabel}`] : [])],
     });
   });
   return { rows, errors };
