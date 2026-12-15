@@ -249,7 +249,7 @@ export default function QuestionEditSheet({ question, grade, subject, schoolId, 
               ))}
             </select>
           </div>
-          <div>
+         <div>
             <div className="field-label">Marks</div>
             <input type="number" min="0" step="0.5" className="input" value={form.marks} onChange={(e) => set("marks", e.target.value)} />
           </div>
