@@ -111,7 +111,9 @@ export default function QuestionEditSheet({ question, grade, subject, schoolId, 
     setForm((f) => ({ ...f, chapter_number: c?.chapter_number || "", chapter: c?.chapter_name || "" }));
   };
 
+  const fail = (m) => { setErr(m); toast(m, "error"); };
   const save = async () => {
+    setErr(null);
     const q = form.question.trim();
     if (!q) return toast("Enter the question", "error");
     let options = [];
