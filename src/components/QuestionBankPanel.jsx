@@ -102,7 +102,7 @@ function QuestionCard({ x, canManage, canEdit, isAdmin, onStatus, onDelete, onEd
       </button>
       {open && (
         <div style={{ background: "#FAF8F5", border: "1px solid #ECE6DE", borderRadius: 10, padding: 10, marginTop: 4, fontSize: 13.5 }}>
-          <div><b>Answer:</b> {x.q_type === "mcq" && x.answer ? <>{x.answer.toUpperCase()}{opts["abcd".indexOf(x.answer)] ? <> - <MathText text={opts["abcd".indexOf(x.answer)]} /></> : null}</> : <MathText text={x.answer || "-"} />}</div>
+          <div><b>Answer:</b> {opts.length > 0 && x.answer && "abcd".includes(x.answer.toLowerCase()) ? <>{x.answer.toUpperCase()}{opts["abcd".indexOf(x.answer)] ? <> - <MathText text={opts["abcd".indexOf(x.answer)]} /></> : null}</> : <MathText text={x.answer || "-"} />}</div>
           {x.solution && <div style={{ marginTop: 6 }}><b>Solution:</b> <MathText text={x.solution} /></div>}
           {x.s_image && <QuestionImage path={x.s_image} />}
           {x.source && <div className="card-sub" style={{ marginTop: 6 }}>Source: {x.source}</div>}
