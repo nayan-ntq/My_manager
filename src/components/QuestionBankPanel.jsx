@@ -226,7 +226,7 @@ export default function QuestionBankPanel({ userId, schoolId, role, gradeId, cla
             <Segmented options={[{ value: "list", label: "Questions" }, { value: "map", label: "Skill map" }]} value={view} onChange={setView} />
           </div>
         </div>
-        <ConceptMapView key={pair.key} grade={pair.grade} subject={pair.subject} questions={all} canSeed={canUpload} canAttach={canUpload} onChanged={load} />
+        <ConceptMapView key={pair.key} grade={pair.grade} subject={pair.subject} questions={all} canSeed={canUpload} canAttach={canUpload} canApprove={canManage} onChanged={load} />
       </div>
     );
   }
