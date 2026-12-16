@@ -597,8 +597,8 @@ export async function fetchConceptMap(gradeId, subjectId) {
     }
     return out;
   };
-  const [concepts, links] = await Promise.all([page("concepts"), page("concept_links")]);
-  return { concepts, links };
+  const [concepts, links, extras] = await Promise.all([page("concepts"), page("concept_links"), page("question_concepts")]);
+  return { concepts, links, extras };
 }
 export async function seedConceptMap(gradeId, subjectId) {
   const { data, error } = await supabase.rpc("seed_concept_map", { p_grade_id: gradeId, p_subject_id: subjectId });
@@ -613,4 +613,45 @@ export async function setQuestionConcept(gradeId, subjectId, ids, conceptId) {
 export async function deleteQuestion(id) {
   const { error } = await supabase.from("questions").delete().eq("id", id);
   if (error) throw error;
+}
+
+
+export async function renameConcept(id, name) {
+  const { error } = await supabase.rpc("rename_concept", { p_id: id, p_name: name });
+  if (error) throw new Error(error.message);
+}
+export async function mergeConcepts(keepId, dropId) {
+  const { error } = await supabase.rpc("merge_concepts", { p_keep: keepId, p_drop: dropId });
+  if (error) throw new Error(error.message);
+}
+export async function addConceptLink(parentId, childId, type) {
+  const { error } = await supabase.rpc("add_concept_link", { p_parent: parentId, p_child: childId, p_type: type });
+  if (error) throw new Error(error.message);
+}
+export async function removeConceptLink(id) {
+  const { error } = await supabase.rpc("remove_concept_link", { p_id: id });
+  if (error) throw new Error(error.message);
+}
+export async function createConcept(gradeId, subjectId, kind, name, parentId) {
+  const { data, error } = await supabase.rpc("create_concept", { p_grade_id: gradeId, p_subject_id: subjectId, p_kind: kind, p_name: name, p_parent: parentId || null });
+  if (error) throw new Error(error.message);
+  return data;
+}
+export async function deleteConcept(id) {
+  const { error } = await supabase.rpc("delete_concept", { p_id: id });
+  if (error) throw new Error(error.message);
+}
+export async function submitChapter(topicId) {
+  const { data, error } = await supabase.rpc("submit_chapter", { p_topic: topicId });
+  if (error) throw new Error(error.message);
+  return data;
+}
+export async function reviewChapter(topicId, approve) {
+  const { data, error } = await supabase.rpc("review_chapter", { p_topic: topicId, p_approve: approve });
+  if (error) throw new Error(error.message);
+  return data;
+}
+export async function setQuestionExtra(questionId, conceptId, on) {
+  const { error } = await supabase.rpc("set_question_extra", { p_question: questionId, p_concept: conceptId, p_on: on });
+  if (error) throw new Error(error.message);
 }
