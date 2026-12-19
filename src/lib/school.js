@@ -655,3 +655,15 @@ export async function setQuestionExtra(questionId, conceptId, on) {
   const { error } = await supabase.rpc("set_question_extra", { p_question: questionId, p_concept: conceptId, p_on: on });
   if (error) throw new Error(error.message);
 }
+
+
+export async function fetchQuestionsByCodes(codes) {
+  const list = [...new Set((codes || []).filter(Boolean))];
+  const out = [];
+  for (let i = 0; i < list.length; i += 100) {
+    const { data, error } = await supabase.from("questions").select("*").in("code", list.slice(i, i + 100));
+    if (error) throw error;
+    out.push(...(data || []));
+  }
+  return out;
+}
