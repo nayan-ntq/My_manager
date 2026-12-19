@@ -173,7 +173,7 @@ export default function PlannerEntryEditSheet({ entry, onClose, onSave, onMarkTa
           <input className="input" value={form.resources} onChange={(e) => setForm({ ...form, resources: e.target.value })} />
         </fieldset>
         <ConceptItemList label="Classwork" items={form.classworkItems} locked={lockContent} onChange={(items) => setForm({ ...form, classworkItems: items })} />
-        <ConceptItemList label="Homework" items={form.homeworkItems} locked={lockContent} onChange={(items) => setForm({ ...form, homeworkItems: items })} />
+        <ConceptItemList label="Classwork" items={form.classworkItems} locked={lockContent} bank={entry.grade_id && !lockContent ? { gradeId: entry.grade_id, subjectId: entry.subject_id } : null} onChange={(items) => setForm({ ...form, classworkItems: items })} />
         <div className="sheet-actions">
           <button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button>
           <button type="button" className="btn btn-primary" onClick={save}>Save</button>
