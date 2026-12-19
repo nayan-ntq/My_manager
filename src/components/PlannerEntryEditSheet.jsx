@@ -31,7 +31,19 @@ function ExerciseNameInput({ name, onRename, placeholder, locked }) {
   );
 }
 
-export function ConceptItemList({ label, items, onChange, locked = false }) {
+export function ConceptItemList({ label, items, onChange, locked = false, bank = null }) {
+  const [picking, setPicking] = useState(false);
+  const [qmap, setQmap] = useState({});
+  const codeKey = items.map((it) => (it.text || "").trim()).filter((t) => CODE_RE.test(t)).join(",");
+  useEffect(() => {
+    const codes = codeKey ? codeKey.split(",") : [];
+    if (!codes.length) { setQmap({}); return; }
+    school.fetchQuestionsByCodes(codes).then((rows) => setQmap(Object.fromEntries(rows.map((r) => [r.code, r])))).catch(() => {});
+  }, [codeKey]);
+  const addFromBank = (qs) => {
+    onChange([...items, ...qs.map((q) => ({ text: q.code, medium: "", important: false, exercise: q.source || (q.chapter_number ? `Ch ${q.chapter_number}` : "Question bank") }))]);
+    setPicking(false);
+  };
   const exercises = [...new Set(items.map((it) => it.exercise || ""))];
   if (!exercises.includes("")) exercises.unshift("");
 
