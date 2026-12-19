@@ -2,6 +2,9 @@ import React, { useState, useEffect } from "react";
 import { Plus, X, Star, Check } from "lucide-react";
 import { MEDIUM_OPTIONS } from "../lib/constants";
 import ConfirmDelete from "./ConfirmDelete";
+import QuestionPicker from "./QuestionPicker";
+import QuestionPreview, { CODE_RE } from "./QuestionPreview";
+import * as school from "../lib/school";
 
 export function itemsToText(items) {
   if (!items?.length) return "";
