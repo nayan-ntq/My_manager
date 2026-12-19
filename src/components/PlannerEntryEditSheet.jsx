@@ -72,6 +72,8 @@ export function ConceptItemList({ label, items, onChange, locked = false, bank =
               </div>
             )}
             {rowsInGroup.map(({ it, idx }) => (
+              <React.Fragment key={idx}>
+              <div className="concept-item-row">
               <div key={idx} className="concept-item-row">
                 <button type="button" className={`btn btn-icon concept-item-done ${it.done ? "on" : ""}`} title="Mark this question done" onClick={() => updateRow(idx, { done: !it.done })}><Check size={13} /></button>
                 <input className="input" placeholder="Question (e.g. Q4, B9, whole)" readOnly={locked} value={it.text} onChange={(e) => updateRow(idx, { text: e.target.value })} style={it.done ? { textDecoration: "line-through", color: "#9c9488" } : undefined} />
@@ -82,12 +84,19 @@ export function ConceptItemList({ label, items, onChange, locked = false, bank =
                 <button type="button" className={`btn btn-icon concept-item-star ${it.important ? "on" : ""}`} title="Mark important" disabled={locked} onClick={() => updateRow(idx, { important: !it.important })}><Star size={13} fill={it.important ? "currentColor" : "none"} /></button>
                 {!locked && <button type="button" className="btn btn-icon" onClick={() => removeRow(idx)}><X size={13} /></button>}
               </div>
+              {qmap[(it.text || "").trim()] && <QuestionPreview q={qmap[(it.text || "").trim()]} />}
+              </React.Fragment>
             ))}
             {!locked && <button type="button" className="chip-btn" style={{ marginTop: 4 }} onClick={() => addRowToExercise(ex)}><Plus size={11} /> Add question</button>}
           </div>
         );
       })}
       {!locked && <button type="button" className="chip-btn" onClick={addNewExercise}><Plus size={12} /> Add exercise</button>}
+      {!locked && bank && <button type="button" className="chip-btn" style={{ marginLeft: 6 }} onClick={() => setPicking(true)}><Plus size={12} /> From question bank</button>}
+      {picking && bank && (
+        <QuestionPicker gradeId={bank.gradeId} subjectId={bank.subjectId} usedHere={new Set(items.map((it) => (it.text || "").trim()))}
+          onAdd={addFromBank} onClose={() => setPicking(false)} />
+      )}
     </div>
   );
 }
