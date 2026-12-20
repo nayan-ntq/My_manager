@@ -4,6 +4,7 @@ import { Segmented } from "./Shared";
 import ConfirmDelete from "./ConfirmDelete";
 import PatternEditSheet from "./PatternEditSheet";
 import PaperBuilderSheet from "./PaperBuilderSheet";
+import PaperCompareSheet from "./PaperCompareSheet";
 import { toast } from "./Toast";
 import { QTYPES } from "../lib/qbank";
 import { rowTotals } from "../lib/paperbuild";
@@ -26,6 +27,7 @@ export default function PapersPanel({ userId, schoolId, role, gradeId, classes, 
   const [form, setForm] = useState({ title: "", kind: "exam", patternId: "" });
   const [editPattern, setEditPattern] = useState(null);
   const [openPaper, setOpenPaper] = useState(null);
+  const [compare, setCompare] = useState(false);
 
   useEffect(() => {
     Promise.all([school.fetchStructure(schoolId), school.fetchIncharges(schoolId)])
@@ -105,6 +107,7 @@ export default function PapersPanel({ userId, schoolId, role, gradeId, classes, 
         </select>
         <div style={{ marginTop: 10 }}>
           <Segmented options={[{ value: "papers", label: "Papers" }, { value: "patterns", label: "Patterns" }]} value={tab} onChange={setTab} />
+          {(papers || []).length > 0 && <button type="button" className="chip-btn" style={{ marginTop: 8 }} onClick={() => setCompare(true)}>Compare papers and patterns</button>}
         </div>
       </div>
 
@@ -197,6 +200,7 @@ export default function PapersPanel({ userId, schoolId, role, gradeId, classes, 
         <PatternEditSheet pattern={editPattern === "new" ? null : editPattern} grade={pair.grade} subject={pair.subject} schoolId={schoolId}
           chapters={chapters} types={types} onClose={() => setEditPattern(null)} onSaved={async () => { setEditPattern(null); await load(); }} />
       )}
+      {compare && <PaperCompareSheet papers={papers || []} patterns={patterns} questions={questions} onClose={() => setCompare(false)} />}
       {openPaper && (
         <PaperBuilderSheet key={openPaper.id} paper={openPaper} grade={pair.grade} subject={pair.subject} questions={questions} patterns={patterns}
           canEdit={openPaper.created_by === userId || canManage} onClose={() => setOpenPaper(null)} onChanged={load} />
