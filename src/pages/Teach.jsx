@@ -26,6 +26,8 @@ import SectionAttendancePanel from "../components/SectionAttendancePanel";
 import CorrectionStudentView from "../components/CorrectionStudentView";
 import ExamsPanel from "../components/ExamsPanel";
 import QuestionBankPanel from "../components/QuestionBankPanel";
+import PapersPanel from "../components/PapersPanel";
+import { FileText } from "lucide-react";
 import { Library } from "lucide-react";
 
 function todayKey() { return dateKey(new Date()); }
@@ -2113,6 +2115,7 @@ const TEACH_SECTIONS = [
   { value: "correction", label: "Correction", sub: "Classwork & homework check-off", icon: Check, color: "#5B7FDB", category: "Assessment" },
   { value: "performance", label: "Scores", sub: "Tests, marks & concept breakdown", icon: BarChart3, color: "#8B7FC7", category: "Assessment" },
   { value: "exams", label: "Exams", sub: "Exam setup and exam syllabus", icon: BookOpen, color: "#D9A441", category: "Assessment" },
+  { value: "papers", label: "Papers & worksheets", sub: "Build from the question bank, with patterns", icon: FileText, color: "#5B7FDB", category: "Assessment" },
   { value: "attendance", label: "Attendance", sub: "Today's roll call, class by class", icon: ClipboardCheck, color: "#2FA88F", category: "Attendance & schedule" },
   { value: "absences", label: "Absences", sub: "Who missed what lesson", icon: UserX, color: "#E8556B", category: "Attendance & schedule" },
   { value: "timetable", label: "Timetable", sub: "Your weekly class schedule", icon: CalendarClock, color: "#D9A441", category: "Attendance & schedule" },
@@ -2211,6 +2214,7 @@ export default function Teach({ userId, classes, reloadClasses, school: mySchool
       {sub === "performance" && <PerformancePanel userId={userId} classes={classes} mySchool={mySchool} />}
       {sub === "exams" && <ExamsPanel userId={userId} schoolId={mySchool.id} role={role} gradeId={mySchool.gradeId} testTypes={mySchool.testTypes} />}
       {sub === "qbank" && <QuestionBankPanel userId={userId} schoolId={mySchool.id} role={role} gradeId={mySchool.gradeId} classes={classes} />}
+      {sub === "papers" && <PapersPanel userId={userId} schoolId={mySchool.id} role={role} gradeId={mySchool.gradeId} classes={classes} testTypes={mySchool.testTypes} />}
       {sub === "absences" && <AbsencePanel userId={userId} classes={classes} />}
       {sub === "timetable" && <TimetablePanel userId={userId} classes={classes} />}
       {sub === "classes" && <RosterPanel schoolId={mySchool.id} role={role} gradeId={mySchool.gradeId} />}
