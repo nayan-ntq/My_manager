@@ -7,6 +7,7 @@ import { Segmented } from "../components/Shared";
 import PhotoImportButton from "../components/PhotoImportButton";
 import CsvReviewSheet from "../components/CsvReviewSheet";
 import ConceptTable from "../components/ConceptTable";
+import QuestionPreview, { CODE_RE } from "../components/QuestionPreview";
 import PlannerImportReviewSheet from "../components/PlannerImportReviewSheet";
 import HistorySheet from "../components/HistorySheet";
 import CorrectionRegisterTable from "../components/CorrectionRegisterTable";
@@ -850,6 +851,8 @@ function CorrectionPanel({ userId, classes, mySchool }) {
   const [conceptQuick, setConceptQuick] = useState(null); // { record, studentId }
   const [conceptRefs, setConceptRefs] = useState({}); // lowercased concept text -> { questionImage, answer }
   const [viewingRefImage, setViewingRefImage] = useState(null);
+  const [qMap, setQMap] = useState({}); // question code -> bank question
+  const [previewQ, setPreviewQ] = useState(null);
   const [syllabusChapters, setSyllabusChapters] = useState([]);
   const cls = classes.find((c) => c.id === classId);
 
@@ -874,9 +877,21 @@ function CorrectionPanel({ userId, classes, mySchool }) {
     const refs = {};
     for (const it of cwhw) if (it.questionImage || it.answer) refs[it.text.trim().toLowerCase()] = { questionImage: it.questionImage, answer: it.answer };
     setConceptRefs(refs);
+    try {
+      const codes = [...new Set(recs.flatMap((r) => r.concepts || []).map((c) => String(c).trim()).filter((c) => CODE_RE.test(c)))];
+      const qs = codes.length ? await school.fetchQuestionsByCodes(codes) : [];
+      setQMap(Object.fromEntries(qs.map((x) => [x.code, x])));
+    } catch (e) { setQMap({}); }
   }, [userId, classId]);
   useEffect(() => { load(); }, [load]);
 
+    const qLabel = (c) => {
+    const x = qMap[String(c).trim()];
+    if (!x) return null;
+    const t = String(x.question || "").replace(/\s+/g, " ");
+    return t.length > 45 ? `${t.slice(0, 45)}...` : t;
+  };
+  
   const saveTypes = async (list) => {
     await school.updateSchoolTypeLists(mySchool.id, { correctionTypes: list });
     setCorrectionTypes(list);
@@ -1155,6 +1170,8 @@ function CorrectionPanel({ userId, classes, mySchool }) {
                     <ConceptTable
                       students={cls.students}
                       concepts={r.concepts}
+                      labelFor={qLabel}
+                      onOpenConcept={(c) => setPreviewQ(qMap[String(c).trim()] || null)}
                       tagOptions={CORRECTION_CONCEPT_STATUSES.map((t) => ({ value: t, label: CORRECTION_CONCEPT_TITLES[t] }))}
                       getTag={(sid, c) => {
                         const entry = r.concept_marks?.[sid]?.[c];
@@ -1227,6 +1244,17 @@ function CorrectionPanel({ userId, classes, mySchool }) {
       )}
       {editingTypes && (
         <TypeListEditor title="Checking types" items={correctionTypes} onClose={() => setEditingTypes(false)} onSave={saveTypes} />
+      )}
+            {previewQ && (
+        <div className="overlay" onClick={() => setPreviewQ(null)}>
+          <div className="sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-head">
+              <h2 className="sheet-title">{previewQ.code}</h2>
+              <button type="button" className="btn btn-icon" onClick={() => setPreviewQ(null)}><X size={16} /></button>
+            </div>
+            <QuestionPreview q={previewQ} />
+          </div>
+        </div>
       )}
       {viewingRefImage && (
         <div className="overlay" onClick={() => setViewingRefImage(null)} style={{ alignItems: "center", padding: 20 }}>
