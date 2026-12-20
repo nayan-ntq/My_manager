@@ -667,3 +667,54 @@ export async function fetchQuestionsByCodes(codes) {
   }
   return out;
 }
+
+
+/* ---------- papers and patterns ---------- */
+
+export async function fetchPatterns(gradeId, subjectId) {
+  const { data, error } = await supabase.from("paper_patterns").select("*").eq("grade_id", gradeId).eq("subject_id", subjectId).order("name");
+  if (error) throw error;
+  return data || [];
+}
+export async function savePattern(p) {
+  const body = { school_id: p.school_id, grade_id: p.grade_id, subject_id: p.subject_id, name: p.name, paper_type: p.paper_type,
+    duration_min: p.duration_min, instructions: p.instructions, rows: p.rows, updated_at: new Date().toISOString() };
+  const { error } = p.id ? await supabase.from("paper_patterns").update(body).eq("id", p.id) : await supabase.from("paper_patterns").insert(body);
+  if (error) throw new Error(/duplicate|unique/i.test(error.message) ? "A pattern with this name already exists" : error.message);
+}
+export async function deletePattern(id) {
+  const { error } = await supabase.from("paper_patterns").delete().eq("id", id);
+  if (error) throw error;
+}
+export async function fetchPapers(gradeId, subjectId) {
+  const { data, error } = await supabase.from("papers").select("*, paper_items(count)").eq("grade_id", gradeId).eq("subject_id", subjectId).order("updated_at", { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+export async function createPaper(p) {
+  const { data, error } = await supabase.from("papers").insert(p).select().single();
+  if (error) throw new Error(error.message);
+  return data;
+}
+export async function updatePaper(id, patch) {
+  const { error } = await supabase.from("papers").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id);
+  if (error) throw new Error(error.message);
+}
+export async function deletePaper(id) {
+  const { error } = await supabase.from("papers").delete().eq("id", id);
+  if (error) throw error;
+}
+export async function fetchPaperItems(paperId) {
+  const { data, error } = await supabase.from("paper_items").select("question_id, section_label, position").eq("paper_id", paperId).order("position");
+  if (error) throw error;
+  return data || [];
+}
+export async function setPaperItems(paperId, items) {
+  const { data, error } = await supabase.rpc("set_paper_items", { p_paper: paperId, p_items: items });
+  if (error) throw new Error(error.message);
+  return data;
+}
+export async function fetchQuestionUsage(gradeId, subjectId) {
+  const { data, error } = await supabase.rpc("question_usage", { p_grade: gradeId, p_subject: subjectId });
+  return error ? [] : data || [];
+}
