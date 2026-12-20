@@ -705,7 +705,7 @@ export async function deletePaper(id) {
   if (error) throw error;
 }
 export async function fetchPaperItems(paperId) {
-  const { data, error } = await supabase.from("paper_items").select("question_id, section_label, position").eq("paper_id", paperId).order("position");
+  const { data, error } = await supabase.from("paper_items").select("question_id, section_label, position, locked").eq("paper_id", paperId).order("position");
   if (error) throw error;
   return data || [];
 }
