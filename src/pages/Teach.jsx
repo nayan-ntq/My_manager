@@ -7,6 +7,7 @@ import { Segmented } from "../components/Shared";
 import PhotoImportButton from "../components/PhotoImportButton";
 import CsvReviewSheet from "../components/CsvReviewSheet";
 import ConceptTable from "../components/ConceptTable";
+import QuestionPreview, { CODE_RE } from "../components/QuestionPreview";
 import PlannerImportReviewSheet from "../components/PlannerImportReviewSheet";
 import HistorySheet from "../components/HistorySheet";
 import CorrectionRegisterTable from "../components/CorrectionRegisterTable";
