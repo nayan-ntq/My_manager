@@ -8,7 +8,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, History } from "lucide-react";
  * one dropdown per cell, plus a "mark all" dropdown per concept column.
  * Student view: pick one student, see all their concepts as a vertical list.
  */
-export default function ConceptTable({ students, concepts, getTag, onSetTag, onBulkSet, tagOptions, extraLabel, onViewHistory, qualityOptions, getQuality, onSetQuality, showQualityFor, studentHeader }) {
+export default function ConceptTable({ students, concepts, getTag, onSetTag, onBulkSet, tagOptions, extraLabel, onViewHistory, qualityOptions, getQuality, onSetQuality, showQualityFor, studentHeader, labelFor, onOpenConcept }) {
   const [view, setView] = useState("table"); // "table" | "student"
   const [selectedStudentId, setSelectedStudentId] = useState(students[0]?.id || "");
 
@@ -30,7 +30,14 @@ export default function ConceptTable({ students, concepts, getTag, onSetTag, onB
             <thead>
               <tr>
                 <th className="concept-table-sticky-col">Student</th>
-                {concepts.map((c) => <th key={c}>{c}</th>)}
+                {concepts.map((c) => (
+                  <th key={c}>
+                    {onOpenConcept && labelFor?.(c)
+                      ? <button type="button" className="chip-btn" onClick={() => onOpenConcept(c)}>{c}</button>
+                      : c}
+                    {labelFor?.(c) && <div className="concept-extra-label" style={{ whiteSpace: "normal", maxWidth: 150, textAlign: "left", fontWeight: 500, textTransform: "none" }}>{labelFor(c)}</div>}
+                  </th>
+                ))}
               </tr>
               <tr className="concept-table-bulk-row">
                 <th className="concept-table-sticky-col">Mark all</th>
@@ -80,7 +87,12 @@ export default function ConceptTable({ students, concepts, getTag, onSetTag, onB
           <div className="concept-student-list">
             {concepts.map((c) => (
               <div className="concept-student-row" key={c}>
-                <span className="concept-student-row-name">{c}</span>
+                <span className="concept-student-row-name">
+                  {onOpenConcept && labelFor?.(c)
+                    ? <button type="button" className="chip-btn" onClick={() => onOpenConcept(c)}>{c}</button>
+                    : c}
+                  {labelFor?.(c) && <div className="card-sub" style={{ fontWeight: 500 }}>{labelFor(c)}</div>}
+                </span>
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                   <div style={{ textAlign: "right" }}>
                     <select className="concept-select" value={getTag(selectedStudentId, c)} onChange={(e) => onSetTag(selectedStudentId, c, e.target.value)}>
