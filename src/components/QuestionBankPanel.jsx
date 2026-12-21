@@ -210,6 +210,7 @@ export default function QuestionBankPanel({ userId, schoolId, role, gradeId, cla
         inserted += r.inserted; dup += r.duplicates; errs.push(...(r.errors || []));
       }
       setParsed(null);
+      try { await school.syncSyllabusFromBank(schoolId); } catch (e) { /* syllabus sync is best effort */ }
       await load();
       toast(`Imported ${inserted} question${inserted === 1 ? "" : "s"}${dup ? `, ${dup} duplicate${dup === 1 ? "" : "s"} skipped` : ""}${errs.length ? `, ${errs.length} failed` : ""}`, errs.length ? "error" : "success");
     } catch (err) { toast(err.message || "Import failed", "error"); }
@@ -325,7 +326,7 @@ export default function QuestionBankPanel({ userId, schoolId, role, gradeId, cla
 
       {editing && (
         <QuestionEditSheet question={editing === "new" ? null : editing} grade={pair.grade} subject={pair.subject} schoolId={schoolId}
-          onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); await load(); }} />
+          onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); try { await school.syncSyllabusFromBank(schoolId); } catch (e) { /* best effort */ } await load(); }} />
       )}
       {parsed && (
         <UploadSheet parsed={parsed} existingKeys={existingKeys} busy={busy} willBePending={!canManage}
