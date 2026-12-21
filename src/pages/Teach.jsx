@@ -927,7 +927,9 @@ function CorrectionPanel({ userId, classes, mySchool }) {
   const createRecord = async () => {
     if (!title.trim() || !type.trim() || !cls) return;
     const concepts = conceptsInput.split(",").map((c) => c.trim()).filter(Boolean);
-    await db.createCorrectionRecord(userId, classId, date, title, type.trim(), chapterNumber.trim() || null, concepts, []);
+        const firstQ = concepts.map((c) => qMap[c]).find(Boolean);
+    const autoChapter = chapterNumber.trim() || firstQ?.chapter_number || null;
+    await db.createCorrectionRecord(userId, classId, date, title, type.trim(), autoChapter, concepts, []);
     setTitle(""); setType(""); setChapterNumber(""); setConceptsInput(""); setSuggestions([]); setCreating(false); setShowMore(false);
     load();
     toast("Correction record created");
