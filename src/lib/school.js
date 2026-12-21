@@ -668,6 +668,11 @@ export async function fetchQuestionsByCodes(codes) {
   return out;
 }
 
+export async function syncSyllabusFromBank(schoolId) {
+  const { data, error } = await supabase.rpc("sync_syllabus_from_bank", { p_school_id: schoolId });
+  if (error) throw new Error(error.message);
+  return data;
+}
 
 /* ---------- papers and patterns ---------- */
 
