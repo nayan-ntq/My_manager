@@ -885,11 +885,10 @@ function CorrectionPanel({ userId, classes, mySchool }) {
   }, [userId, classId]);
   useEffect(() => { load(); }, [load]);
 
-    const qLabel = (c) => {
+     const qLabel = (c) => {
     const x = qMap[String(c).trim()];
     if (!x) return null;
-    const t = String(x.question || "").replace(/\s+/g, " ");
-    return t.length > 45 ? `${t.slice(0, 45)}...` : t;
+    return x.concept || x.chapter || "Skill not set";
   };
   
   const saveTypes = async (list) => {
