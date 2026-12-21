@@ -32,10 +32,11 @@ export default function ConceptTable({ students, concepts, getTag, onSetTag, onB
                 <th className="concept-table-sticky-col">Student</th>
                 {concepts.map((c) => (
                   <th key={c}>
-                    {onOpenConcept && labelFor?.(c)
-                      ? <button type="button" className="chip-btn" onClick={() => onOpenConcept(c)}>{c}</button>
+                    {labelFor?.(c)
+                      ? (onOpenConcept
+                          ? <button type="button" className="chip-btn" style={{ whiteSpace: "normal", textTransform: "none" }} onClick={() => onOpenConcept(c)}>{labelFor(c)}</button>
+                          : labelFor(c))
                       : c}
-                    {labelFor?.(c) && <div className="concept-extra-label" style={{ whiteSpace: "normal", maxWidth: 150, textAlign: "left", fontWeight: 500, textTransform: "none" }}>{labelFor(c)}</div>}
                   </th>
                 ))}
               </tr>
@@ -88,10 +89,11 @@ export default function ConceptTable({ students, concepts, getTag, onSetTag, onB
             {concepts.map((c) => (
               <div className="concept-student-row" key={c}>
                 <span className="concept-student-row-name">
-                  {onOpenConcept && labelFor?.(c)
-                    ? <button type="button" className="chip-btn" onClick={() => onOpenConcept(c)}>{c}</button>
+                  {labelFor?.(c)
+                    ? (onOpenConcept
+                        ? <button type="button" className="chip-btn" style={{ whiteSpace: "normal", textTransform: "none" }} onClick={() => onOpenConcept(c)}>{labelFor(c)}</button>
+                        : labelFor(c))
                     : c}
-                  {labelFor?.(c) && <div className="card-sub" style={{ fontWeight: 500 }}>{labelFor(c)}</div>}
                 </span>
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                   <div style={{ textAlign: "right" }}>
