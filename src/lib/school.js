@@ -674,6 +674,14 @@ export async function syncSyllabusFromBank(schoolId) {
   return data;
 }
 
+export async function setQuestionRef(id, f) {
+  const { error } = await supabase.rpc("set_question_ref", {
+    p_id: id, p_kind: f.kind || null, p_name: f.name || null,
+    p_qno: f.qno === "" || f.qno == null ? null : Number(f.qno), p_sub: f.sub || null,
+  });
+  if (error) throw new Error(error.message);
+}
+
 /* ---------- papers and patterns ---------- */
 
 export async function fetchPatterns(gradeId, subjectId) {
