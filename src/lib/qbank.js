@@ -120,3 +120,29 @@ export function downloadTemplate() {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
+
+export const REF_KINDS = { intext: "In-text", exercise: "Exercise", worksheet: "Worksheet", other: "Other" };
+
+/** "Ch 8 - Ex 8.1 - Q3(a)" built from the textbook fields. */
+export function qRef(q) {
+  if (!q) return "";
+  const sub = q.sub_part ? q.sub_part.split("-").map((p) => `(${p})`).join("") : "";
+  const parts = [
+    q.chapter_number ? `Ch ${q.chapter_number}` : "",
+    q.ref_name || "",
+    q.q_no != null ? `Q${q.q_no}${sub}` : "",
+  ].filter(Boolean);
+  return parts.length ? parts.join(" - ") : (q.source || "");
+}
+
+const KIND_ORDER = { intext: 0, exercise: 1, worksheet: 2, other: 3 };
+const nat = (a, b) => String(a || "").localeCompare(String(b || ""), undefined, { numeric: true });
+/** Sort: chapter, kind (in-text, exercise, worksheet, other), exercise name, question no, sub-part. */
+export function qCompare(a, b) {
+  return nat(a.chapter_number, b.chapter_number)
+    || (KIND_ORDER[a.ref_kind] ?? 3) - (KIND_ORDER[b.ref_kind] ?? 3)
+    || nat(a.ref_name, b.ref_name)
+    || (a.q_no ?? 1e9) - (b.q_no ?? 1e9)
+    || nat(a.sub_part, b.sub_part)
+    || nat(a.code, b.code);
+}
