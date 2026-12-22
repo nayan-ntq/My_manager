@@ -3,7 +3,7 @@ import { X } from "lucide-react";
 import MathText from "./MathText";
 import ImageEditSheet from "./ImageEditSheet";
 import { toast } from "./Toast";
-import { QTYPES, DIFFS } from "../lib/qbank";
+import { QTYPES, DIFFS, REF_KINDS } from "../lib/qbank";
 import * as school from "../lib/school";
 import * as db from "../lib/db";
 
@@ -65,6 +65,10 @@ export default function QuestionEditSheet({ question, grade, subject, schoolId, 
     solution: x?.solution || "",
     source: x?.source || "",
     tags: (x?.tags || []).join("; "),
+    ref_kind: x?.ref_kind || "exercise",
+    ref_name: x?.ref_name || "",
+    q_no: x?.q_no ?? "",
+    sub_part: x?.sub_part || "",
   });
   const [qImg, setQImg] = useState({ path: x?.q_image || null, blob: null, url: null, removed: false });
   const [sImg, setSImg] = useState({ path: x?.s_image || null, blob: null, url: null, removed: false });
@@ -170,6 +174,9 @@ export default function QuestionEditSheet({ question, grade, subject, schoolId, 
         s_image: sPath,
       });
       school.removeQuestionImages(drop).catch(() => {});
+      try {
+        await school.setQuestionRef(x ? x.id : id, { kind: form.ref_kind, name: form.ref_name, qno: form.q_no, sub: form.sub_part });
+      } catch (e) { toast("Saved, but the textbook reference was not saved: " + e.message, "error"); }
       toast(x ? "Question updated" : "Question added");
       onSaved();
     } catch (err) {
@@ -240,9 +247,21 @@ export default function QuestionEditSheet({ question, grade, subject, schoolId, 
           ))}
         </datalist>
 
+                <div className="field-label">Textbook position</div>
+        <div className="row-2">
+          <select className="input" value={form.ref_kind} onChange={(e) => set("ref_kind", e.target.value)}>
+            {Object.entries(REF_KINDS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
+          <input className="input" placeholder="Ex 3.1, W/S 2" value={form.ref_name} onChange={(e) => set("ref_name", e.target.value)} />
+        </div>
+        <div className="row-2" style={{ marginTop: 8 }}>
+          <input type="number" min="1" className="input" placeholder="Question no." value={form.q_no} onChange={(e) => set("q_no", e.target.value)} />
+          <input className="input" placeholder="Sub-part (a, or a-ii)" value={form.sub_part} onChange={(e) => set("sub_part", e.target.value)} />
+        </div>
+
         <div className="row-2">
           <div>
-            <div className="field-label">Type</div>
+            <div className="field-label">Source (optional)</div>
             <select className="input" value={form.type} onChange={(e) => set("type", e.target.value)}>
               {Object.entries(QTYPES).map(([v, l]) => (
                 <option key={v} value={v}>
