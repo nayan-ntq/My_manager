@@ -8,6 +8,7 @@ import PhotoImportButton from "../components/PhotoImportButton";
 import CsvReviewSheet from "../components/CsvReviewSheet";
 import ConceptTable from "../components/ConceptTable";
 import QuestionPreview, { CODE_RE } from "../components/QuestionPreview";
+import { qRef } from "../lib/qbank";
 import PlannerImportReviewSheet from "../components/PlannerImportReviewSheet";
 import HistorySheet from "../components/HistorySheet";
 import CorrectionRegisterTable from "../components/CorrectionRegisterTable";
@@ -888,7 +889,7 @@ function CorrectionPanel({ userId, classes, mySchool }) {
      const qLabel = (c) => {
     const x = qMap[String(c).trim()];
     if (!x) return null;
-    return x.concept || x.chapter || "Skill not set";
+    return qRef(x) || x.concept || "Reference not set";
   };
   
   const saveTypes = async (list) => {
