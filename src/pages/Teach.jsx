@@ -207,7 +207,7 @@ function ClassesPanel({ userId, classes, reloadClasses }) {
 
 function ClassPicker({ classes, value, onChange }) {
   if (classes.length === 0) return <div className="empty">No classes assigned to you yet - ask your coordinator.</div>;
-  return <select className="input" value={value || ""} onChange={(e) => onChange(e.target.value)}>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>;
+  return <select className="input" value={value || ""} onChange={(e) => onChange(e.target.value)}>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}{c.subject && !String(c.name).toLowerCase().includes(String(c.subject).toLowerCase()) ? ` - ${c.subject}` : ""}</option>)}</select>;
 }
 
 /* ---------- planner ---------- */
