@@ -7,7 +7,7 @@ import { Segmented } from "./Shared";
 import MathText from "./MathText";
 import ConfirmDelete from "./ConfirmDelete";
 import { toast } from "./Toast";
-import { QTYPES, DIFFS, normKey, parseQuestions, downloadTemplate } from "../lib/qbank";
+import { QTYPES, DIFFS, normKey, parseQuestions, downloadTemplate, qRef, qCompare } from "../lib/qbank";
 import * as school from "../lib/school";
 
 const byName = (a, b) => a.localeCompare(b, undefined, { numeric: true });
@@ -85,7 +85,7 @@ function QuestionCard({ x, canManage, canEdit, isAdmin, onStatus, onDelete, onEd
       </div>
       {(x.chapter || x.chapter_number || x.concept) && (
         <div className="card-sub" style={{ marginBottom: 6 }}>
-          {x.chapter_number ? `Ch ${x.chapter_number}` : ""}{x.chapter ? `${x.chapter_number ? ": " : ""}${x.chapter}` : ""}{x.concept ? ` - ${x.concept}` : ""}
+                    {qRef(x) ? `${qRef(x)} | ` : ""}{x.chapter || ""}{x.concept ? ` - ${x.concept}` : ""}
         </div>
       )}
       <div style={{ fontSize: 14, lineHeight: 1.55 }}><MathText text={x.question} /></div>
@@ -258,6 +258,7 @@ export default function QuestionBankPanel({ userId, schoolId, role, gradeId, cla
     (!f.use || (f.use === "unused" ? !usedInfo(x).any : usedInfo(x).any)) &&
     (!needle || [x.question, x.code, x.concept, x.source, x.solution].some((v) => (v || "").toLowerCase().includes(needle)))
   );
+  filtered.sort(qCompare);
   const pendingShown = filtered.filter((x) => x.status === "pending");
   const existingKeys = new Set(all.map((x) => x.text_key));
   const sel = (key, opts, label) => (
