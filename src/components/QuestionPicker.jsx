@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { X, Check } from "lucide-react";
 import MathText from "./MathText";
 import { toast } from "./Toast";
-import { QTYPES, DIFFS } from "../lib/qbank";
+import { QTYPES, DIFFS, qRef, qCompare } from "../lib/qbank";
 import * as school from "../lib/school";
 
 const byName = (a, b) => a.localeCompare(b, undefined, { numeric: true });
@@ -43,6 +43,7 @@ export default function QuestionPicker({ gradeId, subjectId, usedHere, onAdd, on
     (!f.type || x.q_type === f.type) && (!f.diff || x.difficulty === f.diff) &&
     (!f.fresh || !usedAnywhere.has(x.code)) &&
     (!needle || [x.question, x.code, x.concept, x.source].some((v) => (v || "").toLowerCase().includes(needle))));
+  list.sort(qCompare);
   const set = (k, v) => { setF({ ...f, [k]: v }); setShown(30); };
   const toggle = (id) => setSel(sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id]);
   const chosen = qs.filter((x) => sel.includes(x.id));
@@ -88,9 +89,10 @@ export default function QuestionPicker({ gradeId, subjectId, usedHere, onAdd, on
               style={{ display: "block", width: "100%", textAlign: "left", fontFamily: "inherit", cursor: here ? "default" : "pointer", opacity: here ? 0.5 : 1,
                 background: on ? "#F2790C12" : "#fff", border: `1.5px solid ${on ? "#F2790C" : "#ECE6DE"}`, borderRadius: 10, padding: 8, marginBottom: 6 }}>
               <div className="card-sub mono" style={{ display: "flex", justifyContent: "space-between" }}>
-                <span>{x.code} - {QTYPES[x.q_type]} - {x.marks}m - {DIFFS[x.difficulty]}</span>
+                <span>{qRef(x) || x.code} - {QTYPES[x.q_type]} - {x.marks}m - {DIFFS[x.difficulty]}</span>
                 {on ? <Check size={14} color="#F2790C" /> : here ? <span>in this plan</span> : usedAnywhere.has(x.code) ? <span>used</span> : null}
               </div>
+                  {x.concept && <div className="card-sub" style={{ marginTop: 2 }}>Skill: {x.concept}</div>}
               <div style={{ fontSize: 13, maxHeight: 54, overflow: "hidden" }}><MathText text={x.question} /></div>
             </button>
           );
