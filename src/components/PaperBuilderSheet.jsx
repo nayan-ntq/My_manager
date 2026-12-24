@@ -5,6 +5,7 @@ import QuestionPreview from "./QuestionPreview";
 import MathText from "./MathText";
 import { toast } from "./Toast";
 import { autofill, chapKey } from "../lib/paperbuild";
+import { qRef, qCompare } from "../lib/qbank";
 import * as school from "../lib/school";
 
 export default function PaperBuilderSheet({ paper, grade, subject, questions, patterns, canEdit, onClose, onChanged }) {
@@ -63,6 +64,8 @@ export default function PaperBuilderSheet({ paper, grade, subject, questions, pa
     try {
       const usage = Object.entries(useMap).map(([question_id, uses]) => ({ question_id, uses }));
       const r = autofill(pattern.rows || [], questions, usage, planCodes, locked);
+      const secOrder = [...new Set(r.items.map((i) => i.section))];
+      r.items.sort((a, b) => secOrder.indexOf(a.section) - secOrder.indexOf(b.section) || qCompare(qById[a.question_id] || {}, qById[b.question_id] || {}));
       if (await persist(r.items)) {
         const bits = [`${r.items.length} questions in the paper`];
         if (r.gaps.length) bits.push(`short: ${r.gaps.map((g) => `${g.label} ${g.got}/${g.need}`).join(", ")}`);
@@ -187,7 +190,7 @@ export default function PaperBuilderSheet({ paper, grade, subject, questions, pa
                 return (
                   <div key={it.question_id} style={{ borderTop: "1px solid #F1ECE3", paddingTop: 6, marginTop: 6 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
-                      <span className="mono" style={{ fontWeight: 800, fontSize: 12.5 }}>Q{n + 1}. {q?.code || "Unavailable"}</span>
+                      <span className="mono" style={{ fontWeight: 800, fontSize: 12.5 }}>Q{n + 1}. {q ? (qRef(q) || q.code) : "Unavailable"}</span>
                       {editable && (
                         <span style={{ display: "flex", gap: 4 }}>
                           <button type="button" className="btn btn-icon" title={it.locked ? "Unlock" : "Lock so Fill from pattern keeps it"} style={it.locked ? { color: "#F2790C" } : undefined} onClick={() => toggleLock(i)}>{it.locked ? <Lock size={12} /> : <Unlock size={12} />}</button>
@@ -205,7 +208,7 @@ export default function PaperBuilderSheet({ paper, grade, subject, questions, pa
                         {swap.list.length === 0 ? <div className="card-sub">No other approved question fits.</div> : swap.list.map((c) => (
                           <div key={c.id} style={{ display: "flex", gap: 8, alignItems: "center", justifyContent: "space-between", borderTop: "1px solid #F1ECE3", padding: "6px 0" }}>
                             <div style={{ minWidth: 0, fontSize: 12.5 }}>
-                              <div className="card-sub mono">{c.code} - {c.marks}m - {c.difficulty}{c.chapter ? ` - ${c.chapter}` : ""}</div>
+                              <div className="card-sub mono">{qRef(c) || c.code} - {c.marks}m - {c.difficulty}{c.chapter ? ` - ${c.chapter}` : ""}</div>
                               <div style={{ maxHeight: 36, overflow: "hidden" }}><MathText text={c.question} /></div>
                             </div>
                             <button type="button" className="chip-btn" onClick={() => doSwap(i, c)}>Use</button>
