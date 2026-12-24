@@ -1373,6 +1373,8 @@ function PerformancePanel({ userId, classes, mySchool }) {
   const [showMore, setShowMore] = useState(false);
   const [marksImport, setMarksImport] = useState(null); // { record, csv }
   const [editingRecord, setEditingRecord] = useState(null);
+  const [qMap, setQMap] = useState({});
+  const [previewQ, setPreviewQ] = useState(null);
   const [syllabusChapters, setSyllabusChapters] = useState([]);
   const cls = classes.find((c) => c.id === classId);
 
@@ -1396,7 +1398,13 @@ function PerformancePanel({ userId, classes, mySchool }) {
 
   const load = useCallback(async () => {
     if (!classId) return;
-    setRecords(await db.fetchPerformanceRecords(userId, classId));
+        const recs = await db.fetchPerformanceRecords(userId, classId);
+    setRecords(recs);
+    try {
+      const codes = [...new Set(recs.flatMap((r) => r.concepts || []).map((c) => String(c).trim()).filter((c) => CODE_RE.test(c)))];
+      const qs = codes.length ? await school.fetchQuestionsByCodes(codes) : [];
+      setQMap(Object.fromEntries(qs.map((x) => [x.code, x])));
+    } catch (e) { setQMap({}); }
   }, [userId, classId]);
   useEffect(() => { load(); }, [load]);
 
@@ -1460,6 +1468,25 @@ function PerformancePanel({ userId, classes, mySchool }) {
     return { passCount, total: vals.length };
   };
 
+  const qLabel = (c) => {
+    const x = qMap[String(c).trim()];
+    return x ? (qRef(x) || x.concept || "Reference not set") : null;
+  };
+  const skillRows = (r) => {
+    const by = {};
+    for (const c of r.concepts || []) {
+      const x = qMap[String(c).trim()];
+      if (!x) continue;
+      const k = x.concept || "Skill not set";
+      const o = (by[k] = by[k] || { accurate: 0, application: 0, silly: 0, gap: 0, n: 0 });
+      for (const s of cls.students) {
+        if ((r.absent || {})[s.id]) continue;
+        const t = r.concept_marks?.[s.id]?.[c];
+        if (["accurate", "application", "silly", "gap"].includes(t)) { o[t]++; o.n++; }
+      }
+    }
+    return Object.entries(by).filter(([, o]) => o.n > 0).map(([skill, o]) => ({ skill, ...o, pct: Math.round((o.accurate / o.n) * 100) })).sort((a, b) => a.pct - b.pct);
+  };
   const improving = cls ? computeImprovingStudents(records, Object.fromEntries(cls.students.map((s) => [s.id, s.name]))) : [];
 
   return (
@@ -1571,10 +1598,26 @@ function PerformancePanel({ userId, classes, mySchool }) {
                 <button className="expand-toggle" onClick={() => setExpanded({ ...expanded, [r.id]: !isOpen })}>
                   {isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />} Concept breakdown
                 </button>
+                                {isOpen && skillRows(r).length > 0 && (
+                  <div style={{ background: "#FAF8F5", border: "1px solid #ECE6DE", borderRadius: 10, padding: 10, margin: "8px 0" }}>
+                    <div className="card-title" style={{ marginBottom: 6 }}>Class result by skill (weakest first)</div>
+                    {skillRows(r).map((s) => (
+                      <div key={s.skill} className="marks-row">
+                        <span style={{ fontSize: 13 }}>{s.skill}</span>
+                        <span className="card-sub" style={{ textAlign: "right" }}>
+                          <b style={{ color: s.pct >= 70 ? "#2FA88F" : s.pct >= 40 ? "#F2790C" : "#E8556B" }}>{s.pct}% accurate</b>
+                          {` - app ${s.application}, silly ${s.silly}, gap ${s.gap}`}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 {isOpen && (
                   <ConceptTable
                     students={cls.students}
                     concepts={r.concepts}
+                                       labelFor={qLabel}
+                    onOpenConcept={(c) => setPreviewQ(qMap[String(c).trim()] || null)}
                     tagOptions={CONCEPT_TAGS.map((t) => ({ value: t, label: CONCEPT_TAG_TITLES[t] }))}
                     getTag={(sid, c) => r.concept_marks?.[sid]?.[c] || "blank"}
                     onSetTag={(sid, c, tag) => cycleConceptTag(r, c, sid, tag)}
@@ -1615,8 +1658,19 @@ function PerformancePanel({ userId, classes, mySchool }) {
           onSave={(patch) => saveRecordMeta(editingRecord.id, patch)}
         />
       )}
-      {editingTypes && isAdmin && (
+            {editingTypes && isAdmin && (
         <ExamTypeEditor items={testTypes} onClose={() => setEditingTypes(false)} onSave={saveTestTypes} />
+      )}
+      {previewQ && (
+        <div className="overlay" onClick={() => setPreviewQ(null)}>
+          <div className="sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-head">
+              <h2 className="sheet-title">{qRef(previewQ) || "Question"}</h2>
+              <button type="button" className="btn btn-icon" onClick={() => setPreviewQ(null)}><X size={16} /></button>
+            </div>
+            <QuestionPreview q={previewQ} />
+          </div>
+        </div>
       )}
     </div>
   );
