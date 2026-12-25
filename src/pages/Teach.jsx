@@ -8,7 +8,7 @@ import PhotoImportButton from "../components/PhotoImportButton";
 import CsvReviewSheet from "../components/CsvReviewSheet";
 import ConceptTable from "../components/ConceptTable";
 import QuestionPreview, { CODE_RE } from "../components/QuestionPreview";
-import { qRef } from "../lib/qbank";
+import { qRef, qCompare } from "../lib/qbank";
 import PlannerImportReviewSheet from "../components/PlannerImportReviewSheet";
 import HistorySheet from "../components/HistorySheet";
 import CorrectionRegisterTable from "../components/CorrectionRegisterTable";
@@ -285,11 +285,29 @@ function PlannerPanel({ userId, classes, mySchool }) {
     return ` - ${label}${!e.taught_date && d < todayKey() ? " (due)" : ""}`;
   };
 
+   const [struct, setStruct] = useState(null);
+  useEffect(() => { school.fetchStructure(mySchool.id).then(setStruct).catch(() => setStruct(null)); }, [mySchool.id]);
+  const gName = struct?.grades.find((g) => g.id === cls?.grade_id)?.name || cls?.grade;
+  const sName = struct?.subjects.find((s) => s.id === cls?.subject_id)?.name || cls?.subject;
   useEffect(() => {
-    if (!cls?.grade) { setSyllabusChapters([]); return; }
-    db.fetchSyllabus(mySchool.id, cls.grade, cls.subject).then(setSyllabusChapters).catch(() => setSyllabusChapters([]));
-  }, [mySchool.id, cls?.grade]);
+    if (!gName || !sName) { setSyllabusChapters([]); return; }
+    db.fetchSyllabus(mySchool.id, gName, sName).then(setSyllabusChapters).catch(() => setSyllabusChapters([]));
+  }, [mySchool.id, gName, sName]);
 
+  // a chapter chip adds that chapter's planner items (or its bank questions) to the test
+  const addChapterItems = async (num) => {
+    let list = [];
+    try { list = await db.fetchChapterItems(userId, classId, num, ""); } catch (e) { list = []; }
+    if (!list.length && cls?.grade_id && cls?.subject_id) {
+      try {
+        const qs = await school.fetchQuestions(cls.grade_id, cls.subject_id);
+        list = qs.filter((x) => x.status === "approved" && String(x.chapter_number || "") === String(num)).sort(qCompare).map((x) => x.code);
+      } catch (e) { list = []; }
+    }
+    if (!list.length) { toast("No planner items or bank questions found for this chapter", "error"); return; }
+    const existing = conceptsInput.split(",").map((x) => x.trim()).filter(Boolean);
+    setConceptsInput([...new Set([...existing, ...list])].join(", "));
+  };
   // Grade-wide planner sharing: other teachers' lessons for classes with the same
   // grade+subject (read-only reference - never editable here).
   useEffect(() => {
@@ -857,10 +875,30 @@ function CorrectionPanel({ userId, classes, mySchool }) {
   const [syllabusChapters, setSyllabusChapters] = useState([]);
   const cls = classes.find((c) => c.id === classId);
 
+   const [struct, setStruct] = useState(null);
+  useEffect(() => { school.fetchStructure(mySchool.id).then(setStruct).catch(() => setStruct(null)); }, [mySchool.id]);
+  const gName = struct?.grades.find((g) => g.id === cls?.grade_id)?.name || cls?.grade;
+  const sName = struct?.subjects.find((s) => s.id === cls?.subject_id)?.name || cls?.subject;
   useEffect(() => {
-    if (!cls?.grade) { setSyllabusChapters([]); return; }
-    db.fetchSyllabus(mySchool.id, cls.grade, cls.subject).then(setSyllabusChapters).catch(() => setSyllabusChapters([]));
-  }, [mySchool.id, cls?.grade, cls?.subject]);
+    if (!gName || !sName) { setSyllabusChapters([]); return; }
+    db.fetchSyllabus(mySchool.id, gName, sName).then(setSyllabusChapters).catch(() => setSyllabusChapters([]));
+  }, [mySchool.id, gName, sName]);
+
+  // chapter picked: columns come from the planner for that chapter, or from the bank if the planner has none
+  const pickChapter = async (num, typeText = type) => {
+    setChapterNumber(num);
+    if (!num) return;
+    let list = [];
+    try { list = await db.fetchChapterItems(userId, classId, num, typeText); } catch (e) { list = []; }
+    if (!list.length && cls?.grade_id && cls?.subject_id) {
+      try {
+        const qs = await school.fetchQuestions(cls.grade_id, cls.subject_id);
+        list = qs.filter((x) => x.status === "approved" && String(x.chapter_number || "") === String(num)).sort(qCompare).map((x) => x.code);
+      } catch (e) { list = []; }
+    }
+    setConceptsInput(list.join(", "));
+    if (!list.length) toast("No planner items or bank questions found for this chapter", "error");
+  };
 
   const addConceptFromSyllabusCorrection = (text) => {
     const existing = conceptsInput.split(",").map((x) => x.trim()).filter(Boolean);
@@ -1021,7 +1059,7 @@ function CorrectionPanel({ userId, classes, mySchool }) {
           <>
             <div className="row-2" style={{ marginTop: 10 }}>
               <input className="input" placeholder="Assignment title" value={title} onChange={(e) => setTitle(e.target.value)} />
-              <select className="input" value={type} onChange={(e) => { setType(e.target.value); refreshSuggestions(chapterNumber, e.target.value); }}>
+              <select className="input" value={type} onChange={(e) => { setType(e.target.value); if (chapterNumber) pickChapter(chapterNumber, e.target.value); }}>
                 <option value="">Type...</option>
                 {correctionTypes.map((t) => <option key={t} value={t}>{t}</option>)}
               </select>
@@ -1029,10 +1067,13 @@ function CorrectionPanel({ userId, classes, mySchool }) {
             <button type="button" className="chip-btn" style={{ marginTop: 8 }} onClick={() => setEditingTypes(true)}>Edit checking types</button>
             <div className="field-label">Date of correction</div>
             <input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} />
-            <button type="button" className="more-details-toggle" onClick={() => setShowMore(!showMore)}>
-              {showMore ? <ChevronDown size={13} /> : <ChevronRight size={13} />} {showMore ? "Hide chapter & concepts" : `Link a chapter & concepts (optional)${syllabusChapters.length ? ` - ${syllabusChapters.length} from syllabus` : ""}`}
-            </button>
-            {showMore && (
+                     <div className="field-label">Chapter (from the Syllabus)</div>
+            <select className="input" value={chapterNumber} onChange={(e) => pickChapter(e.target.value)}>
+              <option value="">Choose a chapter...</option>
+              {syllabusChapters.filter((c) => c.kind === "syllabus" && c.chapter_number).map((c) => <option key={c.id} value={c.chapter_number}>Ch {c.chapter_number}: {c.chapter_name}</option>)}
+            </select>
+            {syllabusChapters.length === 0 && <div className="card-sub">No syllabus chapters for this class yet.</div>}
+            {(
               <div className="more-details-body">
                 <div className="field-label">Chapter number (optional  -  pulls suggestions from the Planner)</div>
                 <input className="input" list="chapter-numbers-correction" value={chapterNumber}
@@ -1526,7 +1567,7 @@ function PerformancePanel({ userId, classes, mySchool }) {
                 <input className="input" placeholder="Leave blank to pull every concept logged in the Planner for this class" value={conceptsInput} onChange={(e) => setConceptsInput(e.target.value)} />
                 {syllabusChapters.length > 0 && (
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
-                    {syllabusChapters.map((c) => <button type="button" key={c.id} className="chip-btn" onClick={() => addConceptFromSyllabus(c.chapter_name)}>{c.chapter_number ? `Ch ${c.chapter_number}: ` : ""}{c.chapter_name}</button>)}
+                    {syllabusChapters.map((c) => <button type="button" key={c.id} className="chip-btn" onClick={() => (c.chapter_number ? addChapterItems(c.chapter_number) : addConceptFromSyllabus(c.chapter_name))}>{c.chapter_number ? `Ch ${c.chapter_number}: ` : ""}{c.chapter_name}</button>)}
                   </div>
                 )}
               </div>
