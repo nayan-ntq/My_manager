@@ -264,6 +264,28 @@ export async function fetchChapterNumbers(userId, classId) {
   return [...seen];
 }
 
+/** Classwork/homework items logged in the planner for one chapter of a class (deduplicated, lecture order). */
+export async function fetchChapterItems(userId, classId, chapterNumber, typeText) {
+  const { data, error } = await supabase.from("planner_entries")
+    .select("lecture_number, date, classwork_items, homework_items")
+    .eq("user_id", userId).eq("class_id", classId).eq("chapter_number", String(chapterNumber).trim())
+    .order("lecture_number", { ascending: true, nullsFirst: false }).order("date");
+  if (error) throw error;
+  const hw = /home/i.test(typeText || ""), cw = /class/i.test(typeText || "");
+  const seen = new Set(), out = [];
+  for (const e of data || []) {
+    const items = hw ? e.homework_items || [] : cw ? e.classwork_items || [] : [...(e.classwork_items || []), ...(e.homework_items || [])];
+    for (const it of items) {
+      const t = String(it?.text || "").trim();
+      if (!t) continue;
+      const isCode = /^G[A-Za-z0-9]+-[A-Z]{1,3}-\d{4,}$/.test(t);
+      const label = !isCode && it.exercise ? `${it.exercise} ${t}` : t;
+      if (!seen.has(label)) { seen.add(label); out.push(label); }
+    }
+  }
+  return out;
+}
+
 /** Other teachers' planner entries for classes sharing this grade+subject - the grade-wide
  *  sharing feature. Read-only by design (RLS only grants SELECT to peers, not write). */
 export async function fetchSharedPlannerEntries(schoolId, grade, subject, excludeClassId) {
