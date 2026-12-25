@@ -3,6 +3,7 @@ import { X, Plus } from "lucide-react";
 import { toast } from "./Toast";
 import * as school from "../lib/school";
 import * as db from "../lib/db";
+import { qRef, qCompare } from "../lib/qbank";
 
 const active = { background: "#F2790C", color: "#fff", borderColor: "transparent" };
 const chapKey = (c) => `${c.chapter_number || ""}|${c.chapter_name}`;
@@ -16,17 +17,23 @@ export default function ExamSyllabusEditor({ exam, gradeName, subjectName, schoo
   const [filter, setFilter] = useState("");
   const [custom, setCustom] = useState("");
   const [busy, setBusy] = useState(false);
+  const [lectures, setLectures] = useState([]);
+  const [bank, setBank] = useState([]);
+  const qMap = Object.fromEntries(bank.map((x) => [x.code, x]));
+  const nice = (c) => (qMap[c] ? qRef(qMap[c]) || c : c);
 
   useEffect(() => {
+    school.fetchQuestions(exam.grade_id, exam.subject_id).then((qs) => setBank(qs.filter((x) => x.status === "approved"))).catch(() => setBank([]));
     db.fetchSyllabus(schoolId, gradeName, subjectName).then(setSyllabus).catch(() => setSyllabus([]));
     school.fetchGradePlan(exam.grade_id, exam.subject_id).then((lectures) => {
+      setLectures(lectures);
       const seen = new Set();
       const out = [];
       for (const l of lectures) {
         for (const it of [...(l.classwork_items || []), ...(l.homework_items || [])]) {
           const t = (it.text || "").trim();
           if (!t) continue;
-          const label = it.exercise ? `${it.exercise} ${t}` : t;
+          const label = it.exercise && !/^G[A-Za-z0-9]+-[A-Z]{1,3}-\d{4,}$/.test(t) ? `${it.exercise} ${t}` : t;
           if (!seen.has(label)) { seen.add(label); out.push(label); }
         }
       }
@@ -35,9 +42,27 @@ export default function ExamSyllabusEditor({ exam, gradeName, subjectName, schoo
   }, [exam.id]);
 
   const chapOn = (c) => chapters.some((x) => chapKey(x) === chapKey(c));
-  const toggleChap = (c) => setChapters(chapOn(c)
-    ? chapters.filter((x) => chapKey(x) !== chapKey(c))
-    : [...chapters, { chapter_number: c.chapter_number || null, chapter_name: c.chapter_name }]);
+    const itemsFor = (num) => {
+    if (!num) return [];
+    const seen = new Set(), out = [];
+    for (const l of lectures) {
+      if (String(l.chapter_number || "") !== String(num)) continue;
+      for (const it of [...(l.classwork_items || []), ...(l.homework_items || [])]) {
+        const t = (it.text || "").trim();
+        if (!t) continue;
+        const label = it.exercise && !/^G[A-Za-z0-9]+-[A-Z]{1,3}-\d{4,}$/.test(t) ? `${it.exercise} ${t}` : t;
+        if (!seen.has(label)) { seen.add(label); out.push(label); }
+      }
+    }
+    if (!out.length) bank.filter((x) => String(x.chapter_number || "") === String(num)).sort(qCompare).forEach((x) => out.push(x.code));
+    return out;
+  };
+  const toggleChap = (c) => {
+    if (chapOn(c)) { setChapters(chapters.filter((x) => chapKey(x) !== chapKey(c))); return; }
+    setChapters([...chapters, { chapter_number: c.chapter_number || null, chapter_name: c.chapter_name }]);
+    const add = itemsFor(c.chapter_number);
+    if (add.length) setConcepts([...new Set([...concepts, ...add])]);
+  };
   const addConcept = (t) => { const v = t.trim(); if (v && !concepts.includes(v)) setConcepts([...concepts, v]); };
   const shown = suggestions.filter((s) => !concepts.includes(s) && (!filter.trim() || s.toLowerCase().includes(filter.trim().toLowerCase())));
 
@@ -78,7 +103,7 @@ export default function ExamSyllabusEditor({ exam, gradeName, subjectName, schoo
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
             {concepts.map((c) => (
               <span key={c} className="chip-btn" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                {c}
+                {nice(c)}
                 <button type="button" onClick={() => setConcepts(concepts.filter((x) => x !== c))} style={{ background: "none", border: "none", color: "inherit", cursor: "pointer", padding: 0, display: "flex" }}><X size={11} /></button>
               </span>
             ))}
@@ -95,7 +120,7 @@ export default function ExamSyllabusEditor({ exam, gradeName, subjectName, schoo
           <>
             <input className="input" placeholder="Search..." value={filter} onChange={(e) => setFilter(e.target.value)} />
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8, maxHeight: 190, overflowY: "auto" }}>
-              {shown.map((s) => <button key={s} type="button" className="chip-btn" onClick={() => addConcept(s)}>{s}</button>)}
+              {shown.map((s) => <button key={s} type="button" className="chip-btn" onClick={() => addConcept(s)}>{nice(s)}</button>)}
               {shown.length === 0 && <div className="card-sub">Nothing more to add.</div>}
             </div>
           </>
