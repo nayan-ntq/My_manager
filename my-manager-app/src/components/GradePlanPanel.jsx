@@ -80,11 +80,17 @@ export default function GradePlanPanel({ userId, schoolId, role, gradeId }) {
     const n = parseInt(newNumber, 10);
     if (!n || n < 1) return;
     try {
-      const row = await school.addPlanLecture(schoolId, gid, sid, n, userId);
+            let row = await school.addPlanLecture(schoolId, gid, sid, n, userId);
+      const prev = [...lectures].filter((l) => l.lecture_number < n && (l.chapter_number || l.chapter)).sort((a, b) => b.lecture_number - a.lecture_number)[0];
+      if (prev) {
+        try {
+          await school.updatePlanLecture(row.id, { chapter_number: prev.chapter_number || null, chapter: prev.chapter || null });
+          row = { ...row, chapter_number: prev.chapter_number, chapter: prev.chapter };
+        } catch (e) { /* the teacher can still type it */ }
+      }
       setNewNumber("");
       await loadLectures();
       setEditing(row);
-    } catch (err) {
       toast(/duplicate|unique/i.test(err.message || "") ? `Lecture ${n} already exists` : (err.message || "Couldn't add"), "error");
     }
   };
