@@ -295,6 +295,7 @@ function PlannerPanel({ userId, classes, mySchool }) {
   }, [mySchool.id, gName, sName]);
 
   // a chapter chip adds that chapter's planner items (or its bank questions) to the test
+  const [chapNums, setChapNums] = useState([]);
   const addChapterItems = async (num) => {
     let list = [];
     try { list = await db.fetchChapterItems(userId, classId, num, ""); } catch (e) { list = []; }
@@ -304,7 +305,8 @@ function PlannerPanel({ userId, classes, mySchool }) {
         list = qs.filter((x) => x.status === "approved" && String(x.chapter_number || "") === String(num)).sort(qCompare).map((x) => x.code);
       } catch (e) { list = []; }
     }
-    if (!list.length) { toast("No planner items or bank questions found for this chapter", "error"); return; }
+      if (!list.length) { toast("No planner items or bank questions found for this chapter", "error"); return; }
+    setChapNums((p) => [...new Set([...p, String(num)])]);
     const existing = conceptsInput.split(",").map((x) => x.trim()).filter(Boolean);
     setConceptsInput([...new Set([...existing, ...list])].join(", "));
   };
@@ -1455,8 +1457,8 @@ function PerformancePanel({ userId, classes, mySchool }) {
     if (concepts.length === 0) {
       concepts = await db.fetchPlannerChapters(userId, classId); // fall back to everything logged in the planner
     }
-    await db.createPerformanceRecord(userId, classId, title, testType, Number(maxMarks), chapterCount ? Number(chapterCount) : null, exercises.trim() || null, concepts, presetPassingMarks ?? null, examDate || null);
-    setExamDate(todayKey()); setTitle(""); setChapterCount(""); setExercises(""); setConceptsInput(""); setCreating(false); setShowMore(false);
+    await db.createPerformanceRecord(userId, classId, title, testType, Number(maxMarks), chapterCount ? Number(chapterCount) : null, exercises.trim() || null, concepts, presetPassingMarks ?? null, examDate || null, chapNums.join(", ") || null);
+    setChapNums([]); setExamDate(todayKey()); setTitle(""); setChapterCount(""); setExercises(""); setConceptsInput(""); setCreating(false); setShowMore(false);
     load();
     toast("Test record created");
   };
