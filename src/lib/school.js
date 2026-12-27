@@ -682,6 +682,12 @@ export async function setQuestionRef(id, f) {
   if (error) throw new Error(error.message);
 }
 
+export async function fetchAcademicYears(schoolId) {
+  const { data, error } = await supabase.from("academic_years").select("*").eq("school_id", schoolId).order("start_date", { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+
 /* ---------- papers and patterns ---------- */
 
 export async function fetchPatterns(gradeId, subjectId) {
