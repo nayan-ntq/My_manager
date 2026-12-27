@@ -53,7 +53,7 @@ function BasicsSheet({ exam, types, onClose, onSave }) {
   );
 }
 
-export default function ExamsPanel({ userId, schoolId, role, gradeId, testTypes }) {
+export default function ExamsPanel({ userId, schoolId, role, gradeId, testTypes, yearId }) {
   const isAdmin = role === "school_admin" || role === "super_admin";
   const isManager = isAdmin || role === "coordinator";
   const types = testTypes?.length ? testTypes : DEFAULT_TEST_TYPES;
@@ -69,10 +69,10 @@ export default function ExamsPanel({ userId, schoolId, role, gradeId, testTypes 
 
   const load = useCallback(async () => {
     try {
-      const [s, e, inc] = await Promise.all([school.fetchStructure(schoolId), school.fetchExams(schoolId), school.fetchIncharges(schoolId)]);
+      const [s, e, inc] = await Promise.all([school.fetchStructure(schoolId), school.fetchExams(schoolId, yearId), school.fetchIncharges(schoolId)]);
       setStructure(s); setExams(e); setIncharges(inc);
     } catch (err) { toast(err.message || "Couldn't load exams", "error"); }
-  }, [schoolId]);
+    }, [schoolId, yearId]);
   useEffect(() => { load(); }, [load]);
 
   if (!structure) return <div className="card-sub">Loading...</div>;
