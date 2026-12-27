@@ -114,8 +114,10 @@ export async function fetchActivityForClasses(classIds) {
 
 /* ---------- school terms + holidays (admin sets, everyone reads) ---------- */
 
-export async function fetchTerms(schoolId) {
-  const { data, error } = await supabase.from("school_terms").select("*").eq("school_id", schoolId).order("start_date");
+export async function fetchTerms(schoolId, yearId) {
+  let q = supabase.from("school_terms").select("*").eq("school_id", schoolId).order("start_date");
+  if (yearId) q = q.eq("academic_year_id", yearId);
+  const { data, error } = await q;
   if (error) throw error;
   return data || [];
 }
