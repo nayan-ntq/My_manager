@@ -11,7 +11,7 @@ import Spinner from "./components/Spinner";
 import SetNewPassword from "./components/SetNewPassword";
 import { ToastHost } from "./components/Toast";
 import * as db from "./lib/db";
-import { fetchMySchool } from "./lib/school";
+import { fetchMySchool, fetchAcademicYears } from "./lib/school";
 
 /** Reads {tab, sub} from the URL hash (#teach/syllabus -> {tab:"teach", sub:"syllabus"}). */
 function parseHash() {
@@ -31,6 +31,8 @@ export default function App() {
   const [ready, setReady] = useState(false);
   const [loadError, setLoadError] = useState(null);
   const [showProfile, setShowProfile] = useState(false);
+  const [years, setYears] = useState([]);
+  const [yearId, setYearId] = useState(null);
   const [recovering, setRecovering] = useState(() => window.location.hash.includes("type=recovery"));
 
   useEffect(() => {
@@ -72,6 +74,11 @@ export default function App() {
       // session explicitly and retry once, silently, before ever surfacing it.
       const [mySchool, cls] = await Promise.all([fetchMySchool(userId), db.fetchClasses(userId)]);
       setSchool(mySchool); setClasses(cls);
+      try {
+        const ys = mySchool ? await fetchAcademicYears(mySchool.id) : [];
+        setYears(ys);
+        setYearId((p) => p || ys.find((y) => y.is_current)?.id || ys[0]?.id || null);
+      } catch (e) { setYears([]); }
       setReady(true);
     } catch (err) {
       const looksLikeStaleToken = /jwt|token|401/i.test(err.message || err.code || "");
@@ -108,6 +115,11 @@ export default function App() {
   const userId = session.user.id;
   if (!school) return <SchoolSetup userId={userId} onDone={setSchool} />;
 
+  const viewYear = years.find((y) => y.id === yearId);
+  const pastYear = !!viewYear && !viewYear.is_current;
+  const yearClasses = classes.filter((c) => !yearId || !c.academic_year_id || c.academic_year_id === yearId);
+  const schoolY = { ...school, yearId };
+
   return (
     <div className="app-shell">
       <ToastHost />
@@ -120,14 +132,20 @@ export default function App() {
           </div>
         </div>
         <div className="stats-pill">
+          {years.length > 1 && (
+            <select className="pill" value={yearId || ""} onChange={(e) => setYearId(e.target.value)} title="Academic year">
+              {years.map((y) => <option key={y.id} value={y.id}>{y.name}{y.is_current ? "" : " (past)"}</option>)}
+            </select>
+          )}
           <button className="pill pill-icon-only" onClick={() => setShowProfile(true)} title="My profile"><UserCircle size={13} /></button>
           <button className="pill pill-icon-only" onClick={db.signOut} title="Sign out"><LogOut size={13} /></button>
         </div>
       </div>
 
+        {pastYear && <div className="autofill-hint" style={{ margin: "8px 16px 0" }}>You are viewing {viewYear.name}, a past year. Switch back to the current year to make changes.</div>}
       <div key={tab} className="page-transition">
-        {tab === "teach" && <Teach userId={userId} classes={classes} reloadClasses={reloadClasses} school={school} sub={teachSub} onSubChange={(s) => navigate("teach", s)} />}
-        {tab === "insights" && <Insights userId={userId} classes={classes} school={school} />}
+        {tab === "teach" && <Teach userId={userId} classes={yearClasses} reloadClasses={reloadClasses} school={schoolY} sub={teachSub} onSubChange={(s) => navigate("teach", s)} />}
+        {tab === "insights" && <Insights userId={userId} classes={yearClasses} school={schoolY} />}
         {tab === "coach" && <Coach userId={userId} school={school} />}
       </div>
 
