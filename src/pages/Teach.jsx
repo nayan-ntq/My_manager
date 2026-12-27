@@ -2341,7 +2341,7 @@ export default function Teach({ userId, classes, reloadClasses, school: mySchool
       {sub === "performance" && <PerformancePanel userId={userId} classes={classes} mySchool={mySchool} />}
       {sub === "exams" && <ExamsPanel userId={userId} schoolId={mySchool.id} role={role} gradeId={mySchool.gradeId} testTypes={mySchool.testTypes} />}
       {sub === "qbank" && <QuestionBankPanel userId={userId} schoolId={mySchool.id} role={role} gradeId={mySchool.gradeId} classes={classes} />}
-      {sub === "papers" && <PapersPanel userId={userId} schoolId={mySchool.id} role={role} gradeId={mySchool.gradeId} classes={classes} testTypes={mySchool.testTypes} />}
+      {sub === "papers" && <PapersPanel userId={userId} schoolId={mySchool.id} role={role} gradeId={mySchool.gradeId} classes={classes} testTypes={mySchool.testTypes} yearId={mySchool.yearId} />}
       {sub === "absences" && <AbsencePanel userId={userId} classes={classes} />}
       {sub === "timetable" && <TimetablePanel userId={userId} classes={classes} />}
       {sub === "classes" && <RosterPanel schoolId={mySchool.id} role={role} gradeId={mySchool.gradeId} />}
