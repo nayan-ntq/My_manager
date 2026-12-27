@@ -473,9 +473,11 @@ export async function deleteRemark(id) {
 
 /* ---------- exams and exam syllabus ---------- */
 
-export async function fetchExams(schoolId) {
-  const { data, error } = await supabase.from("exams").select("*, exam_sections(section_id)").eq("school_id", schoolId)
+export async function fetchExams(schoolId, yearId) {
+  let q = supabase.from("exams").select("*, exam_sections(section_id)").eq("school_id", schoolId)
     .order("exam_date", { ascending: false, nullsFirst: false });
+  if (yearId) q = q.eq("academic_year_id", yearId);
+  const { data, error } = await q;
   if (error) throw error;
   return data || [];
 }
