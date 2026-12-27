@@ -249,7 +249,7 @@ function PlannerPanel({ userId, classes, mySchool }) {
     if (!mySchool?.id) return;
     (async () => {
       const [slots, termRows, holidayRows, struct, groups] = await Promise.all([
-        db.fetchTimetable(userId), db.fetchTerms(mySchool.id), db.fetchHolidays(mySchool.id),
+        db.fetchTimetable(userId), db.fetchTerms(mySchool.id, mySchool.yearId), db.fetchHolidays(mySchool.id),
         school.fetchStructure(mySchool.id), school.fetchGradeGroups(mySchool.id),
       ]);
       setSchoolHolidays(holidayRows.map((h) => h.date)); setStructureGrades(struct.grades); setGradeGroups(groups);
@@ -263,7 +263,7 @@ function PlannerPanel({ userId, classes, mySchool }) {
       }
       setTimetableSlots(slots); setTerms(termRows); setHolidays([...holidayRows.map((h) => h.date), ...offDates]);
     })();
-  }, [userId, mySchool?.id]);
+    }, [userId, mySchool?.id, mySchool?.yearId]);
 
   const today = new Date();
   const activeTerm = currentTerm(terms, today);
