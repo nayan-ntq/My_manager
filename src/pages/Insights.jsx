@@ -212,7 +212,7 @@ export default function Insights({ userId, classes, school: mySchool }) {
         const [attendance, performance, termRows, holidayRows] = await Promise.all([
           db.fetchAttendanceRange(userId, from, to),
           db.fetchAllPerformanceRecords(userId),
-          mySchool?.id ? db.fetchTerms(mySchool.id) : Promise.resolve([]),
+          mySchool?.id ? db.fetchTerms(mySchool.id, mySchool.yearId) : Promise.resolve([]),
           mySchool?.id ? db.fetchHolidays(mySchool.id) : Promise.resolve([]),
         ]);
         setAttendanceRows(attendance); setPerformanceRows(performance); setTerms(termRows); setHolidays(holidayRows);
@@ -229,7 +229,7 @@ export default function Insights({ userId, classes, school: mySchool }) {
         }
       } finally { setLoading(false); }
     })();
-  }, [userId, last7, mySchool?.id, canReview]);
+  }, [userId, last7, mySchool?.id, mySchool?.yearId, canReview]);
 
   const studentCount = classes.reduce((sum, c) => sum + c.students.length, 0);
   const attendanceRate = attendancePct(attendanceRows, classes);
