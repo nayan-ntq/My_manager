@@ -225,6 +225,9 @@ function PlannerPanel({ userId, classes, mySchool }) {
   const [importReview, setImportReview] = useState(null); // array of extracted entries, pre-confirm
   const [editingEntry, setEditingEntry] = useState(null);
   const [sharedEntries, setSharedEntries] = useState([]);
+  const [priorEntries, setPriorEntries] = useState([]);
+  const [priorName, setPriorName] = useState("");
+  const [showPrior, setShowPrior] = useState(false);
   const [teacherNames, setTeacherNames] = useState({});
   const [showShared, setShowShared] = useState(false);
   const [timetableSlots, setTimetableSlots] = useState([]);
@@ -310,6 +313,19 @@ function PlannerPanel({ userId, classes, mySchool }) {
     const existing = conceptsInput.split(",").map((x) => x.trim()).filter(Boolean);
     setConceptsInput([...new Set([...existing, ...list])].join(", "));
   };
+  useEffect(() => {
+    if (!cls?.grade_id || !cls?.subject_id || !mySchool?.yearId) { setPriorEntries([]); return; }
+    (async () => {
+      try {
+        const ys = await school.fetchAcademicYears(mySchool.id);
+        const cur = ys.find((y) => y.id === mySchool.yearId);
+        const prev = ys.filter((y) => cur && y.end_date < cur.start_date).sort((a, b) => b.end_date.localeCompare(a.end_date))[0];
+        setPriorName(prev?.name || "");
+        setPriorEntries(prev ? await db.fetchPriorYearEntries(cls.grade_id, cls.subject_id, prev.id) : []);
+      } catch (e) { setPriorEntries([]); }
+    })();
+  }, [mySchool?.id, mySchool?.yearId, cls?.grade_id, cls?.subject_id]);
+
   // Grade-wide planner sharing: other teachers' lessons for classes with the same
   // grade+subject (read-only reference - never editable here).
   useEffect(() => {
@@ -442,6 +458,24 @@ function PlannerPanel({ userId, classes, mySchool }) {
 
   return (
     <div>
+      {priorEntries.length > 0 && (
+        <div className="card">
+          <button type="button" className="expand-toggle" style={{ paddingTop: 0 }} onClick={() => setShowPrior(!showPrior)}>
+            {showPrior ? <ChevronDown size={13} /> : <ChevronRight size={13} />} Last year ({priorName}) - {priorEntries.length} entries, view only
+          </button>
+          {showPrior && priorEntries.map((e) => (
+            <div className="marks-row" key={e.id}>
+              <div>
+                <div style={{ fontWeight: 700, fontSize: 13 }}>{e.lecture_number ? `Lecture ${e.lecture_number}` : e.date} - {e.chapter_number ? `Ch ${e.chapter_number}: ` : ""}{e.chapter}</div>
+                <div className="card-sub mono">{e.classes?.name} - {e.taught_date ? `taught ${e.taught_date}` : "not marked taught"}</div>
+              </div>
+              <div className="card-sub" style={{ textAlign: "right" }}>
+                {e.classwork_status ? `CW ${e.classwork_status}` : ""}{e.classwork_status && e.homework_status ? ", " : ""}{e.homework_status ? `HW ${e.homework_status}` : ""}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
       {sharedEntries.length > 0 && (
         <div className="card">
           <button type="button" className="expand-toggle" style={{ paddingTop: 0 }} onClick={() => setShowShared(!showShared)}>
