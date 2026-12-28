@@ -1,6 +1,17 @@
 import { supabase } from "./supabaseClient";
 import { SEED_CLASSES } from "./constants";
 
+/** Read-only record of the previous academic year for the same grade and subject. */
+export async function fetchPriorYearEntries(gradeId, subjectId, priorYearId) {
+  if (!gradeId || !subjectId || !priorYearId) return [];
+  const { data, error } = await supabase.from("planner_entries")
+    .select("id, date, taught_date, lecture_number, chapter_number, chapter, classwork_status, homework_status, classes!inner(name, grade_id, subject_id, academic_year_id)")
+    .eq("classes.grade_id", gradeId).eq("classes.subject_id", subjectId).eq("classes.academic_year_id", priorYearId)
+    .order("lecture_number", { ascending: true }).limit(400);
+  if (error) throw error;
+  return data || [];
+}
+
 /* ---------- auth ---------- */
 
 export async function getSession() {
