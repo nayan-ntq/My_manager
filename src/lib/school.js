@@ -690,6 +690,12 @@ export async function fetchAcademicYears(schoolId) {
   return data || [];
 }
 
+export async function startNewYear(schoolId, name, start, end) {
+  const { data, error } = await supabase.rpc("start_new_year", { p_school_id: schoolId, p_name: name, p_start: start, p_end: end });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
 /* ---------- papers and patterns ---------- */
 
 export async function fetchPatterns(gradeId, subjectId) {
