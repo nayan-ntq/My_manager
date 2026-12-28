@@ -94,6 +94,18 @@ function TermsTab({ schoolId, canEdit }) {
       <div className="card">
         <div className="card-title-row">
           <div className="card-title" style={{ marginBottom: 0 }}>Terms</div>
+          {canEdit && (
+            <button type="button" className="chip-btn" onClick={async () => {
+              const name = window.prompt("Name of the new academic year, for example 2027-28");
+              if (!name) return;
+              const start = window.prompt("Start date (YYYY-MM-DD)", "2027-04-01");
+              const end = window.prompt("End date (YYYY-MM-DD)", "2028-03-31");
+              if (!start || !end) return;
+              if (!window.confirm(`Make ${name} the current year? Every class in the old year becomes read-only for teachers.`)) return;
+              try { await school.startNewYear(schoolId, name, start, end); window.location.reload(); }
+              catch (err) { toast(err.message || "Couldn't start the year", "error"); }
+            }}>Start new year</button>
+          )}
           {canEdit && <button type="button" className="chip-btn" onClick={() => setEditingTerm("new")}><Plus size={12} /> Add term</button>}
         </div>
         {terms.length === 0 ? <div className="card-sub">No terms set yet.</div> : terms.map((t) => {
