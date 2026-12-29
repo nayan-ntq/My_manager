@@ -102,7 +102,14 @@ function TermsTab({ schoolId, canEdit }) {
               const end = window.prompt("End date (YYYY-MM-DD)", "2028-03-31");
               if (!start || !end) return;
               if (!window.confirm(`Make ${name} the current year? Every class in the old year becomes read-only for teachers.`)) return;
-              try { await school.startNewYear(schoolId, name, start, end); window.location.reload(); }
+                            try {
+                await school.startNewYear(schoolId, name, start, end);
+                if (window.confirm("Also create next year's classes and move students up one grade?")) {
+                  const r = await school.promoteYear(schoolId);
+                  window.alert(`Created ${r.classes} classes and moved ${r.students} students.` + (r.unmatched?.length ? ` No next-grade section for: ${r.unmatched.map((u) => u.grade + u.section).join(", ")}.` : "") + " Now use Assign to give each class its teacher.");
+                }
+                window.location.reload();
+              }
               catch (err) { toast(err.message || "Couldn't start the year", "error"); }
             }}>Start new year</button>
           )}
