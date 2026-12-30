@@ -429,9 +429,9 @@ export async function removeClassTeacherUser(sectionId, userId) {
 /* ---------- section attendance ---------- */
 
 export async function fetchSectionAttendance(sectionId, date) {
-  const { data: cls, error } = await supabase.from("classes").select("id, students(id, person_id, name, roll_no)").eq("section_id", sectionId);
+  const { data: cls, error } = await supabase.from("classes").select("id, academic_years(is_current), students(id, person_id, name, roll_no)").eq("section_id", sectionId);
   if (error) throw error;
-  const withStudents = (cls || []).filter((c) => (c.students || []).length);
+  const withStudents = (cls || []).filter((c) => c.academic_years?.is_current !== false && (c.students || []).length);
   if (!withStudents.length) return { persons: [], absent: [], isDayOff: false, classCount: (cls || []).length };
   const main = [...withStudents].sort((a, b) => b.students.length - a.students.length)[0];
   const { data: rec, error: e2 } = await supabase.from("attendance_records").select("*").eq("class_id", main.id).eq("date", date).maybeSingle();
