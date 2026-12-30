@@ -221,7 +221,7 @@ export default function Insights({ userId, classes, school: mySchool }) {
         try { ct = (await school.fetchMyClassTeacherSections(userId)).length > 0; } catch (e) { ct = false; }
         setClassTeacherOf(ct);
         if ((canReview || ct) && mySchool?.id) {
-          const [all, members] = await Promise.all([db.fetchSchoolClasses(mySchool.id), school.fetchSchoolMembers(mySchool.id)]);
+          const [all, members] = await Promise.all([db.fetchSchoolClasses(mySchool.id, mySchool.yearId), school.fetchSchoolMembers(mySchool.id)]);
           const nameByUser = Object.fromEntries(members.map((m) => [m.user_id, m.profiles?.full_name || m.profiles?.email]));
           setSchoolClasses(all.map((c) => ({ ...c, ownerName: nameByUser[c.user_id] })));
         } else {
