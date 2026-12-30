@@ -52,8 +52,15 @@ export async function fetchClasses(userId) {
 }
 /** Every class in the school this caller can see - their own, plus (for admin/coordinator)
  *  everyone else's, via the reviewer RLS policies. Powers school-wide Insights and student profiles. */
-export async function fetchSchoolClasses(schoolId) {
-  const { data, error } = await supabase.from("classes").select("*, students(*)").eq("school_id", schoolId).order("created_at");
+export async function fetchSchoolClasses(schoolId, yearId) {
+  let y = yearId;
+  if (!y) {
+    const { data: cy } = await supabase.from("academic_years").select("id").eq("school_id", schoolId).eq("is_current", true).maybeSingle();
+    y = cy?.id;
+  }
+  let q = supabase.from("classes").select("*, students(*)").eq("school_id", schoolId).order("created_at");
+  if (y) q = q.or(`academic_year_id.eq.${y},academic_year_id.is.null`);
+  const { data, error } = await q;
   if (error) throw error;
   return (data || []).map((c) => ({ ...c, students: sortStudents(c.students) }));
 }
